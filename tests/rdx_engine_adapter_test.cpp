@@ -88,8 +88,17 @@ int main() {
         assert(std::isfinite(fxRight[i]));
     }
 
-    // MIDI events on a non-selected receive channel are safely ignored.
+    // Yamaha MIDI Control Mode CCs map through the documented value ranges.
     engine.setReceiveChannel(2);
+    assert(engine.controlChange(2, 80, 22) == rdx::EngineStatus::Ok);
+    assert(engine.copyVoice(exported) == rdx::EngineStatus::Ok);
+    assert(exported.common[0x10] == 2);
+    assert(engine.controlChange(2, 87, 64) == rdx::EngineStatus::Ok);
+    assert(engine.copyVoice(exported) == rdx::EngineStatus::Ok);
+    assert(exported.operators[0][0x14] == 1);
+    assert(engine.controlChange(2, 89, 32) == rdx::EngineStatus::InvalidParameter);
+
+    // MIDI events on a non-selected receive channel are safely ignored.
     assert(engine.controlChange(0, 7, 0) == rdx::EngineStatus::Ok);
     assert(engine.controlChange(2, 7, 100) == rdx::EngineStatus::Ok);
     assert(engine.noteOff(60) == rdx::EngineStatus::Ok);
