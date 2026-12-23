@@ -14,7 +14,8 @@ int main() {
     mkdir(root, 0777);
     const char* path = "/tmp/minirefacedx-system-store-test/system.rdxs";
     const char* temp = "/tmp/minirefacedx-system-store-test/system.rdxs.tmp";
-    std::remove(path); std::remove(temp);
+    const char* backup = "/tmp/minirefacedx-system-store-test/system.rdxs.bak";
+    std::remove(path); std::remove(temp); std::remove(backup);
 
     SystemData source;
     makeDefaultSystemData(source);
@@ -38,6 +39,26 @@ int main() {
 
     assert(store.save(source));
     assert(store.load(loaded));
-    std::remove(path); std::remove(temp); rmdir(root);
+
+    FILE* good = std::fopen(path, "rb");
+    FILE* saved = std::fopen(backup, "wb");
+    assert(good != 0 && saved != 0);
+    uint8_t copy[kSystemFileSize];
+    assert(std::fread(copy, 1, sizeof(copy), good) == sizeof(copy));
+    assert(std::fwrite(copy, 1, sizeof(copy), saved) == sizeof(copy));
+    std::fclose(good); std::fclose(saved);
+
+    file = std::fopen(path, "r+b");
+    assert(file != 0);
+    assert(std::fseek(file, 12, SEEK_SET) == 0);
+    byte = std::fgetc(file);
+    assert(byte != EOF);
+    assert(std::fseek(file, 12, SEEK_SET) == 0);
+    assert(std::fputc(byte ^ 1, file) != EOF);
+    assert(std::fclose(file) == 0);
+    assert(store.load(loaded));
+    assert(std::memcmp(&source, &loaded, sizeof(source)) == 0);
+
+    std::remove(path); std::remove(temp); std::remove(backup); rmdir(root);
     return 0;
 }
