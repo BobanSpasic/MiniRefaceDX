@@ -1,6 +1,7 @@
 #include "../src/ui/reface_dx_editor.h"
 
 #include <cassert>
+#include <cstring>
 #include <cstdint>
 #include <vector>
 #include <cstdio>
@@ -25,6 +26,11 @@ int main() {
 
     assert(editor.page() == RefaceDxMenuPage::VoiceCommon);
     assert(editor.parameterCount() == 18);
+    assert(std::strcmp(editor.pageName(), "VOICE COMMON") == 0);
+    editor.nextParameter();
+    assert(editor.selectedIndex() == 1);
+    editor.previousParameter();
+    assert(editor.selectedIndex() == 0);
     RefaceDxParameter parameter{};
     assert(editor.parameter(4, parameter));
     assert(parameter.address.low == 0x10 && parameter.maximum == 11);
