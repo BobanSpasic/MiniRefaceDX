@@ -175,6 +175,34 @@ public:
         return true;
     }
 
+    bool transmitVoiceDump(uint8_t deviceNumber = 0) {
+        return initialized_ && midi_.sendCurrentVoiceDump(deviceNumber);
+    }
+
+    bool transmitSystemDump(uint8_t deviceNumber = 0) {
+        return initialized_ && midi_.sendSystemDump(deviceNumber);
+    }
+
+    bool requestVoiceDump(uint8_t deviceNumber = 0) {
+        return initialized_ && midi_.requestVoiceDump(deviceNumber);
+    }
+
+    bool requestSystemDump(uint8_t deviceNumber = 0) {
+        return initialized_ && midi_.requestSystemDump(deviceNumber);
+    }
+
+    bool requestParameter(uint8_t deviceNumber,
+                          const reface_dx::Address& address) {
+        return initialized_ && midi_.requestParameter(deviceNumber, address);
+    }
+
+    bool transmitParameterChange(uint8_t deviceNumber,
+                                 const reface_dx::Address& address,
+                                 const uint8_t* data, size_t length) {
+        return initialized_ &&
+            midi_.sendParameterChange(deviceNumber, address, data, length);
+    }
+
     bool copyCurrentVoice(reface_dx::VoiceData& destination) const {
         return initialized_ &&
             engine_.copyVoice(destination) == rdx::EngineStatus::Ok;
