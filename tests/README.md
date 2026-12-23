@@ -9,8 +9,11 @@ Current suites:
 - `reface_dx_sysex_test.cpp`: Yamaha Reface DX parameter-change, parameter
   request, dump request, bulk-block byte counts, checksums, address mapping and
   output-buffer boundaries.
-- `reface_dx_voice_test.cpp`: complete seven-block voice dump ordering,
+- `reface_dx_voice_test.cpp`: complete seven-block voice dump serialization,
   addresses, block lengths, checksums and transport failure.
+- `reface_dx_voice_assembler_test.cpp`: out-of-order receive assembly,
+  optional header/footer markers, duplicate policy, device consistency,
+  malformed blocks and unsupported addresses.
 
 Run from the repository root:
 
