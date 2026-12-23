@@ -47,12 +47,16 @@ checksum equal zero:
 checksum = (-sum(model_id, address[3], data[])) & 0x7F
 ```
 
-The current implementation in `src/midi/reface_dx_sysex.h` implements these
-framing rules and validates a complete bulk block. The raw voice model in
-`src/voice/reface_dx_voice.h` emits the seven blocks of a complete voice dump
-as separate SysEx messages in header/common/operator-1-through-4/footer order. It does not yet validate
-whether a given address is a permitted block or whether its data bytes are
-within the parameter-specific ranges.
+`src/midi/reface_dx_sysex.h` implements these framing rules and validates a
+complete bulk block. `src/voice/reface_dx_voice.h` emits the seven blocks of a
+raw voice dump as separate SysEx messages.
+
+`src/voice/reface_dx_voice_assembler.h` accepts voice blocks in any order.
+Header and footer are optional markers; a raw voice is complete when the
+common block and all four operator blocks have arrived. Identical duplicate
+blocks are harmless, conflicting duplicates are rejected, and blocks from a
+different device number are rejected once assembly starts. Unrelated blocks
+are not incorporated into the voice.
 
 ## Voice block sizes from Yamaha's table
 
@@ -67,11 +71,12 @@ address and data, excluding checksum):
 | Operator 1–4 | `31 00–03 00` | `0x20` (32) | 28 each |
 | Voice bulk footer | `0F 0F 00` | `0x04` (4) | 0 |
 
-The complete voice dump is a sequence of blocks. Yamaha notes that the blocks
-between bulk header and bulk footer may be received in different orders and
-that some may be omitted, but irrelevant blocks are not accepted. The project
-will implement full voice-dump assembly only after the block sequencing and
-device interoperability behavior have test coverage.
+The voice blocks may arrive in any order and header/footer markers may be
+omitted. The assembler accepts this ordering and omission behavior. Because
+this project's raw `VoiceData` requires all five data blocks, it reports a
+complete voice only after common and all four operator blocks are present.
+This is a raw-data completeness rule, not a claim that every Yamaha transfer
+must contain every block.
 
 ## Implementation scope
 
@@ -84,8 +89,7 @@ Implemented:
 
 Not yet implemented:
 - Parameter-change / dump / request receive decoders.
-- Block allow-list and complete voice-dump assembler.
-- Parameter address metadata and value-range validation.
+- Semantic voice parameter metadata and value-range validation.
 - Real-device capture/replay tests.
 
 No Yamaha factory voice data is included or redistributed by this protocol
