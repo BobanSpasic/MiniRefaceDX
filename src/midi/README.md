@@ -1,26 +1,17 @@
 # Reface DX MIDI and SysEx
 
-This module owns Reface DX-specific message parsing, validation, serialization
-and transport-independent protocol logic.
-
 ## Implemented
 
-- `sysex_stream_parser.h`: incremental MIDI SysEx framing with a caller-chosen
-  fixed buffer capacity, real-time-byte interleaving, malformed-status abort,
-  restart handling and overflow discard.
-- `reface_dx_sysex.h`: Yamaha Reface DX message builders for parameter change,
-  parameter request, dump request and bulk-dump blocks; bulk-block checksum and
-  length validation; documented voice block addresses and sizes.
-- No dynamic allocation is performed by these protocol helpers.
+- sysex_stream_parser.h: bounded incremental framing; payload callback excludes F0/F7; real-time bytes are reported separately.
+- reface_dx_sysex.h: Yamaha Reface DX builders, classification, parameter/address decoding, byte-count and checksum validation.
+- reface_dx_parameters.h: voice common/operator address map and Yamaha value-range validation.
+- reface_dx_voice_assembler.h: fixed-storage, out-of-order five-data-block voice assembler; optional bulk header/footer.
+- reface_dx_sysex_handler.h: identity reply, parameter change/request, bulk voice receive, dump request and seven-block response.
+- reface_dx_midi_adapter.h: MIDI note, CC, pitch bend, channel-mode and program-change dispatch; uses a platform-supplied program store.
+- MIDI protocol code uses bounded buffers and does not allocate in the byte parser.
 
-## Not implemented
+## Program storage
 
-There is not yet a receiver/decoder for parameter changes, a multi-block voice
-dump assembler, address allow-list validation, or parameter-specific value
-validation. The helpers validate the framing layer only.
+The file store uses the versioned .rdxv codec and stores 4 banks × 8 programs. The format is private to MiniRefaceDX and is not a Yamaha SysEx file format. SysEx output is supplied by the platform adapter.
 
-The final receive-buffer capacity must be chosen against verified full voice
-dump traffic and the MiniDexed memory budget. SysEx processing must not block
-the audio render path.
-
-See [the protocol reference](../../docs/REFACE_DX_SYSEX.md).
+See the protocol reference and validation status in docs.
