@@ -54,6 +54,50 @@ inline bool validOperatorValue(size_t offset, uint8_t value) {
     return false; // three reserved bytes
 }
 
+enum class ControlChangeMapStatus {
+    Mapped,
+    NotMapped,
+    InvalidValue
+};
+
+inline ControlChangeMapStatus mapRefaceDxControlChange(
+    uint8_t controller, uint8_t value, Address& address, uint8_t& parameterValue) {
+    if (controller == 80) {
+        static const uint8_t upperBounds[11] =
+            {11, 21, 32, 42, 53, 64, 74, 85, 95, 106, 116};
+        uint8_t algorithm = 0;
+        while (algorithm < 11 && value > upperBounds[algorithm]) ++algorithm;
+        address = Address{0x30, 0x00, 0x10};
+        parameterValue = algorithm;
+        return ControlChangeMapStatus::Mapped;
+    }
+
+    uint8_t op = 0;
+    uint8_t base = 0;
+    if (controller >= 85 && controller <= 90) {
+        op = 0; base = 85;
+    } else if (controller >= 102 && controller <= 107) {
+        op = 1; base = 102;
+    } else if (controller >= 108 && controller <= 113) {
+        op = 2; base = 108;
+    } else if (controller >= 114 && controller <= 119) {
+        op = 3; base = 114;
+    } else {
+        return ControlChangeMapStatus::NotMapped;
+    }
+
+    const uint8_t index = controller - base;
+    const uint8_t offset = static_cast<uint8_t>(0x12 + index);
+    if ((index == 4 && value > 0x1F) ||
+        (index == 5 && value > 0x63))
+        return ControlChangeMapStatus::InvalidValue;
+    parameterValue = value;
+    if (index == 2 || index == 3)
+        parameterValue = value < 64 ? 0 : 1;
+    address = Address{0x31, op, offset};
+    return ControlChangeMapStatus::Mapped;
+}
+
 inline bool validateVoiceData(const VoiceData& voice) {
     for (size_t i = 0; i < sizeof(voice.common); ++i) {
         if (!isSevenBit(voice.common[i])) return false;
