@@ -1,0 +1,38 @@
+# Validation plan
+
+This document defines tests required before claiming Reface DX compatibility.
+
+## Engine
+
+- Verify all twelve algorithm routings against the documented Reface DX algorithm diagrams.
+- Verify each operator's frequency mode, coarse/fine frequency, detune, level and envelope behavior.
+- Verify amplitude and pitch envelopes, key scaling, velocity response and LFO modulation.
+- Verify note-on, note-off, sustain, repeated notes, voice stealing and release tails.
+- Verify effects individually and in two-slot combinations.
+- Measure worst-case CPU time, memory use and audio underruns on Raspberry Pi 4.
+
+## Patch model
+
+- Round-trip a known patch through decode/encode without changing any parameter.
+- Test minimum, maximum and reserved parameter values.
+- Test voice name encoding and all operator/common parameter blocks.
+- Reject malformed lengths and out-of-range values safely.
+
+## SysEx
+
+- Verify manufacturer/device/model framing and message lengths against Yamaha documentation and reference captures.
+- Verify parameter-change and parameter-request address/data mapping.
+- Verify single-voice and bulk voice dump receive/transmit.
+- Verify checksum calculation and 7-bit packing rules for every supported dump format.
+- Test fragmented input, interleaved real-time MIDI, truncated messages and oversized input.
+- Compare transmitted dumps with a Reface DX and verify round-trip loading.
+
+## Interoperability
+
+- Real Reface DX: primary reference for sound, patch exchange and protocol behavior.
+- Dexed: test only the voice formats and workflows it actually supports; do not assume full Reface DX compatibility.
+- Soundmondo: test connection and voice transfer on supported host/MIDI configurations.
+
+## Status
+
+No tests have been run yet. Results will be recorded here as implementation proceeds.
