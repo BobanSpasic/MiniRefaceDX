@@ -79,6 +79,7 @@ int main() {
            SysExHandlerStatus::EngineNotReady);
 
     VoiceData voice = makeVoice();
+    assert(validateVoiceData(voice));
     VoiceRecorder recorder(output);
     assert(emitVoiceDump(3, voice, recorder) == Status::Ok);
     std::vector< std::vector<uint8_t> > dump = output.messages;
