@@ -32,5 +32,13 @@ int main() {
     assert(device == &deviceA && cable == 7);
     assert(!enqueueRefaceDxSysEx(0, first, sizeof(first), 0));
     assert(!queue.enqueue(&deviceA, 0, first, RefaceDxSysExTxQueue::kMaxMessageBytes + 1));
+
+    for (uint32_t i = 0; i < RefaceDxSysExTxQueue::kCapacity - 1; ++i)
+        assert(queue.enqueue(&deviceA, i, first, sizeof(first)));
+    assert(!queue.enqueue(&deviceA, 0, first, sizeof(first)));
+    assert(queue.droppedMessages() == 1);
+    for (uint32_t i = 0; i < RefaceDxSysExTxQueue::kCapacity - 1; ++i)
+        assert(queue.dequeue(device, cable, output, sizeof(output), length));
+    assert(!queue.dequeue(device, cable, output, sizeof(output), length));
     return 0;
 }
