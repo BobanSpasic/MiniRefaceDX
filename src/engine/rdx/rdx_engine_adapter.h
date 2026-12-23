@@ -10,6 +10,7 @@
 
 #include "RDX_Synth.h"
 #include "DX_FXHost.h"
+#include "rdx_output_stage.h"
 #include "rdx_voice_adapter.h"
 #include "../../voice/reface_dx_parameters.h"
 
@@ -203,6 +204,7 @@ public:
                 return EngineStatus::NotReady;
             synth_.renderAudioBlock(left + offset, right + offset, DMA_BUFFER_LEN);
             effects_.process(left + offset, right + offset, DMA_BUFFER_LEN);
+            outputStage_.process(left + offset, right + offset, DMA_BUFFER_LEN);
         }
         return EngineStatus::Ok;
     }
@@ -230,6 +232,7 @@ private:
 
     RDX_Synth synth_;
     DX_FXHost effects_;
+    RdxOutputStage outputStage_;
     reface_dx::VoiceData voice_{};
     std::atomic<bool> ready_;
     std::atomic<uint8_t> receiveChannel_;
