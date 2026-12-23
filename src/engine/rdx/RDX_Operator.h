@@ -58,26 +58,13 @@ public:
     }
 
     inline void setFrequency(float baseHz) {
-		float freqHz = 0.0f;
-		if (params_.freqMode == 0) {
-			if (params_.freqCoarse > 0)
-				freqHz = baseHz * (params_.freqCoarse + params_.freqFine * 0.01f);
-			else
-				freqHz = baseHz * (0.5f + params_.freqFine * 0.005f);
-		} else {
-			float c = powf(10.0f, fclamp(params_.freqCoarse >> 3, 0.0f, 3.0f));
-			constexpr float n = 9.772f;
-			float step = powf(n, params_.freqFine * 0.01010101f );
-			freqHz = c * step;
-		}
-		int detuneVal = params_.freqDetune;
-		int dt = detuneVal - 64;
-		if (dt != 0) {
-			float detuneFactor = powf(1.00033913f, float(dt));
-			freqHz *= detuneFactor;
-		}
-		phaseInc_ = freqHz * DIV_SAMPLE_RATE;
-	}
+        // RdxEngine::derive() precomputes ratio/fixed-mode and detune factors
+        // when a patch is applied or edited. Keep powf() out of note-on setup.
+        const float freqHz = params_.freqMode == RDX_FREQ_RATIO
+            ? baseHz * ctl_.freqCoef[idx_]
+            : ctl_.freqCoef[idx_];
+        phaseInc_ = freqHz * ctl_.detuneCoef[idx_] * DIV_SAMPLE_RATE;
+    }
 
     inline bool isActive() const { return env_.isActive(); }
     inline float getEnvLevel() const { return env_.getLevel(); }
