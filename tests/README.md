@@ -19,6 +19,7 @@ Portable host tests do not require Circle or Raspberry Pi hardware.
 - reface_dx_runtime_test.cpp: runtime initialization, audio, program save/load and system-settings persistence across restart.
 - reface_dx_editor_test.cpp: common/name, operator, effects and system menu model.
 - reface_dx_callback_output_test.cpp: callback SysEx output and MIDI cable routing.
-- reface_dx_circle_bridge_test.cpp: callback bridge MIDI routing, Active Sensing and audio entry points.
+- reface_dx_circle_bridge_test.cpp: deferred MIDI processing, fragmented SysEx, queue overflow and Active Sensing.
+- reface_dx_sysex_tx_queue_test.cpp: bounded transmit queue, device/cable preservation and overflow accounting.
 
 Run CMake configure, build and CTest from the repository root. Hardware interoperability and Pi 4 timing results belong in docs/VALIDATION.md.
