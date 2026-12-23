@@ -54,3 +54,16 @@ else()
 endif()
 
 add_test(NAME reface_dx_voice_assembler COMMAND reface_dx_voice_assembler_test)
+
+add_executable(rdx_engine_smoke_test
+    tests/rdx_engine_smoke_test.cpp
+)
+target_compile_features(rdx_engine_smoke_test PRIVATE cxx_std_11)
+
+if(MSVC)
+    target_compile_options(rdx_engine_smoke_test PRIVATE /W4)
+else()
+    target_compile_options(rdx_engine_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME rdx_engine_smoke COMMAND rdx_engine_smoke_test)
