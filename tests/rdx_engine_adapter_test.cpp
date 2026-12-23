@@ -45,11 +45,32 @@ int main() {
     float left[128] = {};
     float right[128] = {};
     assert(engine.render(left, right, 128) == rdx::EngineStatus::Ok);
+    bool audible = false;
     for (size_t i = 0; i < 128; ++i) {
         assert(std::isfinite(left[i]));
         assert(std::isfinite(right[i]));
         assert(left[i] == right[i]);
+        if (std::fabs(left[i]) > 1.0e-7f) audible = true;
     }
+    assert(audible);
+    assert(engine.render(left, right, 63) == rdx::EngineStatus::InvalidArgument);
+
+    // A live Reface DX parameter change updates the stored patch without
+    // forcing note-off or rebuilding the active voice.
+    const uint8_t newAlgorithm[] = {1};
+    assert(engine.applyParameterChange({0x30,0x00,0x10},
+                                       newAlgorithm, 1) == rdx::EngineStatus::Ok);
+    const uint8_t badAlgorithm[] = {12};
+    assert(engine.applyParameterChange({0x30,0x00,0x10},
+                                       badAlgorithm, 1) == rdx::EngineStatus::InvalidParameter);
+    reface_dx::VoiceData exported{};
+    assert(engine.copyVoice(exported) == rdx::EngineStatus::Ok);
+    assert(exported.common[0x10] == 1);
+
+    // MIDI events on a non-selected receive channel are safely ignored.
+    engine.setReceiveChannel(2);
+    assert(engine.controlChange(0, 7, 0) == rdx::EngineStatus::Ok);
+    assert(engine.controlChange(2, 7, 100) == rdx::EngineStatus::Ok);
     assert(engine.noteOff(60) == rdx::EngineStatus::Ok);
     assert(engine.noteOn(60, 0) == rdx::EngineStatus::Ok);
     assert(engine.controlChange(0, 7, 100) == rdx::EngineStatus::Ok);
