@@ -31,6 +31,8 @@ public:
     }
 
     EngineStatus loadVoice(const reface_dx::VoiceData& voice) {
+        if (!reface_dx::validateVoiceData(voice))
+            return EngineStatus::InvalidVoiceData;
         RDX_Patch patch{};
         if (decodeVoiceData(voice, patch) != VoiceAdapterStatus::Ok)
             return EngineStatus::InvalidVoiceData;
