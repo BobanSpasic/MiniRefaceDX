@@ -193,6 +193,8 @@ public:
     EngineStatus render(float* left, float* right, uint32_t frames) {
         if ((left == 0 || right == 0) && frames != 0)
             return EngineStatus::InvalidArgument;
+        if (!ready_.load(std::memory_order_acquire))
+            return EngineStatus::NotReady;
         if (frames % DMA_BUFFER_LEN != 0)
             return EngineStatus::InvalidArgument;
         for (uint32_t offset = 0; offset < frames; offset += DMA_BUFFER_LEN) {
