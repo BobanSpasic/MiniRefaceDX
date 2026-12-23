@@ -149,6 +149,20 @@ public:
 
     bool sendParameterChange(uint8_t deviceNumber, const Address& address,
                              const uint8_t* data, size_t length) {
+        if (data == 0 || length == 0) return false;
+        if (address.high == 0x00 && address.mid == 0x00) {
+            SystemData system;
+            if (!sysexHandler_.copySystemData(system) ||
+                applySystemParameterChange(system, address, data, length)
+                    != SystemParameterStatus::Ok)
+                return false;
+        } else {
+            VoiceData voice;
+            if (engine_.copyVoice(voice) != rdx::EngineStatus::Ok ||
+                applyVoiceParameterChange(voice, address, data, length)
+                    != ParameterStatus::Ok)
+                return false;
+        }
         uint8_t message[128];
         size_t messageLength = 0;
         if (buildParameterChange(deviceNumber, address, data, length,
