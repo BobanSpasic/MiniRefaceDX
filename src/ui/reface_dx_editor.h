@@ -69,7 +69,7 @@ public:
 
     size_t parameterCount() const {
         switch (page_) {
-        case RefaceDxMenuPage::VoiceCommon: return 17;
+        case RefaceDxMenuPage::VoiceCommon: return 18;
         case RefaceDxMenuPage::Operator: return 25;
         case RefaceDxMenuPage::Effects: return 3;
         case RefaceDxMenuPage::System: return 11;
@@ -80,7 +80,7 @@ public:
     bool parameter(size_t index, RefaceDxParameter& result) const {
         if (index >= parameterCount()) return false;
         if (page_ == RefaceDxMenuPage::VoiceCommon) {
-            static const RefaceDxParameter params[17] = {
+            static const RefaceDxParameter params[18] = {
                 {"Transpose", {0x30,0x00,0x0C}, 1, 0x28, 0x58},
                 {"Part Mode", {0x30,0x00,0x0D}, 1, 0, 2},
                 {"Portamento", {0x30,0x00,0x0E}, 1, 0, 127},
@@ -97,7 +97,8 @@ public:
                 {"Pitch EG Level 1", {0x30,0x00,0x19}, 1, 0x10, 0x70},
                 {"Pitch EG Level 2", {0x30,0x00,0x1A}, 1, 0x10, 0x70},
                 {"Pitch EG Level 3", {0x30,0x00,0x1B}, 1, 0x10, 0x70},
-                {"Pitch EG Level 4", {0x30,0x00,0x1C}, 1, 0x10, 0x70}
+                {"Pitch EG Level 4", {0x30,0x00,0x1C}, 1, 0x10, 0x70},
+                {"Voice Name", {0x30,0x00,0x00}, 10, 0x20, 0x7E}
             };
             result = params[index];
             return true;
