@@ -49,7 +49,7 @@ Disable normal Dexed TG initialization and MiniDexed shared reverb for this mode
 
 ## 5. Bind the original display and buttons
 
-RefaceDxEditor is a display-independent menu model. Bind its pages to the MiniDexed UI: Voice Common/name, Operator 1–4, Effects 1–2 and System. Use parameter() for labels/addresses/ranges, read() to display values, and write() to apply edits. Program selection and save can call bridge.runtime().selectProgram, saveCurrentProgram and saveSystemSettings.
+RefaceDxEditor is a display-independent menu model. Bind its pages to the MiniDexed UI: Voice Common/name, Operator 1–4, Effects 1–2 and System. Use parameter() for labels/addresses/ranges, read() to display values, and write() to apply edits. Program selection and save can call bridge.runtime().selectProgram, saveCurrentProgram and saveSystemSettings. The runtime also imports concatenated Yamaha .syx files into a chosen program range and exports a voice, program range or system dump.
 
 The original MiniDexed screen/button event loop still needs an actual menu implementation. The editor model does not draw the UI itself.
 
