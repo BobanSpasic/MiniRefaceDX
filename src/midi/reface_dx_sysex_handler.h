@@ -8,6 +8,7 @@
 #define MINIREFACEDX_REFACE_DX_SYSEX_HANDLER_H
 
 #include "reface_dx_sysex.h"
+#include <cstring>
 #include "sysex_stream_parser.h"
 #include "../voice/reface_dx_voice.h"
 #include "../voice/reface_dx_voice_assembler.h"
