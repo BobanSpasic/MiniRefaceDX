@@ -5,19 +5,14 @@
 #include <cstdint>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <vector>
 
 using namespace minirefacedx;
 using namespace minirefacedx::reface_dx;
 using minirefacedx::platform::minidexed::RefaceDxRuntime;
 
-class TestOutput : public SysExOutput {
+class NullOutput : public SysExOutput {
 public:
-    std::vector< std::vector<uint8_t> > messages;
-    bool writeSysEx(const uint8_t* bytes, size_t length) {
-        messages.push_back(std::vector<uint8_t>(bytes, bytes + length));
-        return true;
-    }
+    bool writeSysEx(const uint8_t*, size_t) { return true; }
 };
 
 static long fileSize(const char* path) {
@@ -29,17 +24,35 @@ static long fileSize(const char* path) {
     return size;
 }
 
+static bool appendFile(FILE* destination, const char* sourcePath) {
+    FILE* source = std::fopen(sourcePath, "rb");
+    if (source == 0) return false;
+    uint8_t buffer[128];
+    bool ok = true;
+    size_t count = 0;
+    while ((count = std::fread(buffer, 1, sizeof(buffer), source)) != 0)
+        if (std::fwrite(buffer, 1, count, destination) != count) {
+            ok = false;
+            break;
+        }
+    if (std::ferror(source) != 0) ok = false;
+    std::fclose(source);
+    return ok;
+}
+
 int main() {
     const char* sourceRoot = "/tmp/minirefacedx-syx-source";
     const char* destinationRoot = "/tmp/minirefacedx-syx-destination";
     const char* syxPath = "/tmp/minirefacedx-roundtrip.syx";
-    const char* voiceExport = "/tmp/minirefacedx-voice-export.syx";
+    const char* voiceBankPath = "/tmp/minirefacedx-voice-bank.syx";
     const char* systemExport = "/tmp/minirefacedx-system-export.syx";
+    const char* voiceExport = "/tmp/minirefacedx-voice-export.syx";
     mkdir(sourceRoot, 0777);
     mkdir(destinationRoot, 0777);
-    std::remove(syxPath); std::remove(voiceExport); std::remove(systemExport);
+    std::remove(syxPath); std::remove(voiceBankPath);
+    std::remove(systemExport); std::remove(voiceExport);
 
-    TestOutput output;
+    NullOutput output;
     {
         RefaceDxRuntime source(output, sourceRoot);
         assert(source.initialize());
@@ -50,27 +63,28 @@ int main() {
         const uint8_t algorithmFive[] = {5};
         assert(source.setVoiceParameter({0x30,0x00,0x10},
                                         algorithmFive, 1) == rdx::EngineStatus::Ok);
-        assert(source.transmitSystemDump(0));
-        assert(source.transmitVoiceDump(0));
+        assert(source.saveProgram(4));
 
         const uint8_t algorithmEight[] = {8};
         assert(source.setVoiceParameter({0x30,0x00,0x10},
                                         algorithmEight, 1) == rdx::EngineStatus::Ok);
-        assert(source.transmitVoiceDump(0));
+        assert(source.saveProgram(5));
+
+        assert(source.exportSystemSysEx(systemExport, 0));
+        assert(source.exportProgramBankSysEx(voiceBankPath, 4, 2, 0));
+        assert(!source.exportProgramBankSysEx(voiceBankPath, 31, 2, 0));
     }
 
-    assert(output.messages.size() == 15);
-    FILE* syx = std::fopen(syxPath, "wb");
-    assert(syx != 0);
-    for (size_t i = 0; i < output.messages.size(); ++i)
-        assert(std::fwrite(&output.messages[i][0], 1,
-                           output.messages[i].size(), syx) ==
-               output.messages[i].size());
-    assert(std::fclose(syx) == 0);
+    assert(fileSize(systemExport) == 45);
+    assert(fileSize(voiceBankPath) == 482);
+    FILE* combined = std::fopen(syxPath, "wb");
+    assert(combined != 0);
+    assert(appendFile(combined, systemExport));
+    assert(appendFile(combined, voiceBankPath));
+    assert(std::fclose(combined) == 0);
 
-    TestOutput destinationOutput;
     {
-        RefaceDxRuntime destination(destinationOutput, destinationRoot);
+        RefaceDxRuntime destination(output, destinationRoot);
         assert(destination.initialize());
         size_t imported = 0;
         assert(destination.importSysExFile(syxPath, 4, imported));
@@ -89,23 +103,24 @@ int main() {
         assert(destination.copySystemSettings(system));
         assert(system.bytes[0x01] == 16 && system.bytes[0x0E] == 1);
         assert(destination.exportCurrentVoiceSysEx(voiceExport, 0));
-        assert(destination.exportSystemSysEx(systemExport, 0));
     }
 
     assert(fileSize(voiceExport) == 241);
-    assert(fileSize(systemExport) == 45);
 
     const char* roots[] = {sourceRoot, destinationRoot};
     for (size_t i = 0; i < 2; ++i) {
         char path[160];
-        std::snprintf(path, sizeof(path), "%s/B0P0.rdxv", roots[i]); std::remove(path);
-        std::snprintf(path, sizeof(path), "%s/B0P4.rdxv", roots[i]); std::remove(path);
-        std::snprintf(path, sizeof(path), "%s/B0P5.rdxv", roots[i]); std::remove(path);
+        for (uint8_t program = 0; program < 6; ++program) {
+            std::snprintf(path, sizeof(path), "%s/B0P%u.rdxv", roots[i], program);
+            std::remove(path);
+            std::snprintf(path, sizeof(path), "%s/B0P%u.rdxv.tmp", roots[i], program);
+            std::remove(path);
+        }
         std::snprintf(path, sizeof(path), "%s/system.rdxs", roots[i]); std::remove(path);
-        std::snprintf(path, sizeof(path), "%s/B0P0.rdxv.tmp", roots[i]); std::remove(path);
         std::snprintf(path, sizeof(path), "%s/system.rdxs.tmp", roots[i]); std::remove(path);
         rmdir(roots[i]);
     }
-    std::remove(syxPath); std::remove(voiceExport); std::remove(systemExport);
+    std::remove(syxPath); std::remove(voiceBankPath);
+    std::remove(systemExport); std::remove(voiceExport);
     return 0;
 }
