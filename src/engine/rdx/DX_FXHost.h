@@ -27,6 +27,8 @@
 #include "fx_phaser.h"
 #include "fx_delay.h"
 #include "fx_reverb.h"
+#include "rdx_dc_filter.h"
+#include "rdx_level_calibration.h"
 
 #define FX_SLOTS 2
 #define FX_SCRATCH_FLOATS 32768  // covers the upstream reverb scratch footprint at 44.1/48 kHz
@@ -74,11 +76,55 @@ public:
 
     // Processes the interleaved-planar L/R block in place, post voice-mix.
     inline void RAM_HOT(process)(float* left, float* right, uint32_t n) {
+        rdx_dc_process(&inputDc_, left, right, n);
         for (int s = 0; s < FX_SLOTS; ++s) {
             uint8_t wantId = common_.effects[s][0];
             if (wantId >= FX_COUNT) wantId = FX_THRU;
             if (fx_[s] != wantId) setSlot(s, (FX_ID)wantId);
-            if (slots_[s]) slots_[s]->processBlock(left, right, n);
+            if (!slots_[s]) continue;
+            const uint8_t id = fx_[s];
+            float inputPower = 0.0f;
+            float target = 1.0f;
+            if (id != FX_THRU) {
+                const uint8_t p1 = common_.effects[s][1], p2 = common_.effects[s][2];
+                if (levelP1_[s] != p1 || levelP2_[s] != p2) {
+                    levelP1_[s] = p1; levelP2_[s] = p2;
+                    const uint32_t a = p1 < 96u ? p1 / 32u : 3u;
+                    const uint32_t b = p2 < 96u ? p2 / 32u : 3u;
+                    const float x = (float)(p1-a*32u)*(a==3u?1.0f/31.0f:1.0f/32.0f);
+                    const float y = (float)(p2-b*32u)*(b==3u?1.0f/31.0f:1.0f/32.0f);
+                    for (uint32_t k=0;k<4u;++k) {
+                        const auto& t=effectLevelGain[id][k];
+                        const float u=t[a][b]+(t[a][b+1u]-t[a][b])*y;
+                        const float v=t[a+1u][b]+(t[a+1u][b+1u]-t[a+1u][b])*y;
+                        levelAt_[s][k]=u+(v-u)*x;
+                    }
+                }
+                for (uint32_t i=0;i<n;++i) inputPower+=left[i]*left[i]+right[i]*right[i];
+                inputPower*=1.0f/(2.0f*(float)n);
+                levelPower_[s]+=(inputPower-levelPower_[s])*0.05f;
+            }
+            slots_[s]->processBlock(left,right,n);
+            if (id==FX_THRU) continue;
+            rdx_dc_process(&slotDc_[s],left,right,n);
+            uint32_t k=0;
+            while(k<2u&&levelPower_[s]>effectLevelPower[k+1u])++k;
+            float x=(levelPower_[s]-effectLevelPower[k])*effectLevelInvPowerSpan[k];
+            if(x<0.0f)x=0.0f;if(x>1.0f)x=1.0f;
+            target=levelAt_[s][k]+(levelAt_[s][k+1u]-levelAt_[s][k])*x;
+            if(id==FX_TOUCHWAH&&inputPower>1.0e-8f&&levelPower_[s]>1.0e-8f) {
+                float wetPower=0.0f;
+                for(uint32_t i=0;i<n;++i)wetPower+=left[i]*left[i]+right[i]*right[i];
+                wetPower*=1.0f/(2.0f*(float)n);
+                levelWetPower_[s]+=(wetPower-levelWetPower_[s])*0.05f;
+                float ratio=levelWetPower_[s]/levelPower_[s];
+                if(ratio<0.0625f)ratio=0.0625f;if(ratio>16.0f)ratio=16.0f;
+                target=inverseSqrt(ratio);
+            } else if(id==FX_TOUCHWAH) target=levelGain_[s];
+            for(uint32_t i=0;i<n;++i) {
+                levelGain_[s]+=(target-levelGain_[s])*0.002f;
+                left[i]*=levelGain_[s];right[i]*=levelGain_[s];
+            }
         }
     }
 
@@ -89,6 +135,17 @@ private:
     RDX_Common& common_ = RDX_State::getState().workingPatch.common;
     uint8_t fx_[FX_SLOTS] = {0, 0};
     FXBase* slots_[FX_SLOTS] = {nullptr, nullptr};
+    RdxDc inputDc_{};
+    RdxDc slotDc_[FX_SLOTS]{};
+    uint8_t levelP1_[FX_SLOTS] = {255,255}, levelP2_[FX_SLOTS] = {255,255};
+    float levelAt_[FX_SLOTS][4] = {{1,1,1,1},{1,1,1,1}};
+    float levelPower_[FX_SLOTS] = {0,0}, levelWetPower_[FX_SLOTS] = {0,0};
+    float levelGain_[FX_SLOTS] = {1,1};
+    static inline float inverseSqrt(float ratio) {
+        uint32_t bits; memcpy(&bits,&ratio,sizeof bits); bits=0x5f3759dfu-(bits>>1);
+        float y; memcpy(&y,&bits,sizeof y); const float half=0.5f*ratio;
+        y*=1.5f-half*y*y; y*=1.5f-half*y*y; return y;
+    }
 
     static float (*scratchStorage())[FX_SCRATCH_FLOATS] {
         static float buffers[FX_SLOTS][FX_SCRATCH_FLOATS] = {};
@@ -120,6 +177,10 @@ private:
         slots_[slot]->enable(false);
         slots_[slot]->reset();
         slots_[slot]->enable(true);
+        slotDc_[slot] = RdxDc{};
+        levelP1_[slot] = levelP2_[slot] = 255;
+        levelPower_[slot] = levelWetPower_[slot] = 0.0f;
+        levelGain_[slot] = 1.0f;
         fx_[slot] = id;
     }
 
