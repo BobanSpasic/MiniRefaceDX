@@ -35,4 +35,8 @@ This document defines tests required before claiming Reface DX compatibility.
 
 ## Status
 
-No tests have been run yet. Results will be recorded here as implementation proceeds.
+Host test cases now cover SysEx stream framing, Reface DX message builders,
+bulk-block checksum validation and complete seven-block voice-dump
+serialization. They are wired into CMake and GitHub Actions. A successful local
+or hosted test run has not yet been confirmed; no hardware interoperability or
+Raspberry Pi 4 real-time measurements have been performed.
