@@ -44,7 +44,7 @@ public:
           lastParserError_(static_cast<SysExSink::Error>(-1)) {}
 
     void setReceiveChannel(uint8_t channel) {
-        if (channel > 15) return;
+        if (channel > 16) return;
         receiveChannel_ = channel;
         engine_.setReceiveChannel(channel);
     }
