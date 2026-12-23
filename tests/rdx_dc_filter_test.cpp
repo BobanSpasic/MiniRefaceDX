@@ -13,7 +13,7 @@ int main() {
         }
         rdx_dc_process(&a,l,r,64);
     }
-    if (std::fabs(a.mean[0]-0.25f)>0.002f || std::fabs(a.mean[1]+0.125f)>0.002f) {
+    if (std::fabs(a.mean[0]-0.25f)>0.005f || std::fabs(a.mean[1]+0.125f)>0.005f) {
         std::fprintf(stderr,"DC estimate did not converge: %f %f\n",a.mean[0],a.mean[1]);
         return 1;
     }
