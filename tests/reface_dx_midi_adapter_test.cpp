@@ -97,6 +97,10 @@ int main() {
            classify(&output.messages[0][0], output.messages[0].size()) ==
                MessageKind::ParameterChange);
     output.messages.clear();
+    const uint8_t badAlgorithm[] = {12};
+    assert(!midi.sendParameterChange(2, {0x30,0x00,0x10},
+                                     badAlgorithm, 1));
+    assert(output.messages.empty());
 
     SystemData system;
     makeDefaultSystemData(system);
