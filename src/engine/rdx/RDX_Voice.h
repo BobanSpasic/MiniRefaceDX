@@ -98,6 +98,19 @@ inline void __attribute__((always_inline)) RAM_HOT(updateMods)() {
         }
     }
 
+    inline bool isAttacking() const {
+        // Only audible carriers protect a developing attack. Modulators that
+        // cannot reach the output must not pin a voice in the allocator.
+        unsigned mask = 1u;
+        if (algorithm_ == 5 || algorithm_ == 6) mask = 3u;
+        else if (algorithm_ == 7) mask = 5u;
+        else if (algorithm_ >= 8 && algorithm_ <= 10) mask = 7u;
+        else if (algorithm_ == 11) mask = 15u;
+        for (int i = 0; i < 4; ++i)
+            if ((mask & (1u << i)) && ops_[i].isAttacking()) return true;
+        return false;
+    }
+
 	inline float ampScore() const {
         switch(algorithm_) {
             case 5: case 6: return ONE_DIV_SQRT2 * (ops_[0].getEnvLevel() + ops_[1].getEnvLevel()) ;
@@ -124,6 +137,7 @@ inline void __attribute__((always_inline)) RAM_HOT(updateMods)() {
         if ( justAllocated_ ) { return score_ = 1e8f; }
         score_ = ampScore() * (float)velocity_ ;
         if (!gate_ && !sustained_) { score_ *= 0.1f; }
+        if (isAttacking()) score_ += 1000000.0f; // protect developing carrier attacks
         return score_;
     }
 
