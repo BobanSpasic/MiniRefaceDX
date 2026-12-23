@@ -43,6 +43,11 @@ int main() {
     assert(applyVoiceParameterChange(voice, {0x30,0x01,0x00},
                                      reserved, 1) == ParameterStatus::UnsupportedAddress);
 
+    assert(validateVoiceData(voice));
+    VoiceData invalidVoice = voice;
+    invalidVoice.common[0x10] = 12;
+    assert(!validateVoiceData(invalidVoice));
+
     const uint8_t detune[] = {0x7F};
     assert(applyVoiceParameterChange(voice, {0x31,0x03,0x18},
                                      detune, 1) == ParameterStatus::Ok);
