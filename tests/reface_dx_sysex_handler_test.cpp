@@ -71,6 +71,51 @@ int main() {
         assert(output.messages[0][i] == expectedIdentity[i]);
     output.messages.clear();
 
+    SystemData system{};
+    system.bytes[0x01] = 0x10; // Receive on all channels
+    system.bytes[0x06] = 1;
+    system.bytes[0x07] = 0x40;
+    system.bytes[0x0A] = 32;
+    system.bytes[0x0C] = 1;
+    system.bytes[0x0D] = 1;
+    uint8_t systemDump[64];
+    size_t systemDumpLength = 0;
+    assert(buildBulkDump(0, kSystemCommonAddress, system.bytes,
+                         kSystemDataSize, systemDump, sizeof(systemDump),
+                         systemDumpLength) == Status::Ok);
+    assert(handler.handle(systemDump, systemDumpLength, output) ==
+           SysExHandlerStatus::SystemDataLoaded);
+
+    uint8_t systemRequest[16];
+    size_t systemRequestLength = 0;
+    assert(buildParameterRequest(0, {0x00,0x00,0x02}, systemRequest,
+                                 sizeof(systemRequest), systemRequestLength) == Status::Ok);
+    assert(handler.handle(systemRequest, systemRequestLength, output) ==
+           SysExHandlerStatus::ResponseSent);
+    ParameterChangeView systemReply;
+    assert(decodeParameterChange(&output.messages.back()[0],
+                                 output.messages.back().size(), systemReply) == Status::Ok);
+    assert(systemReply.dataLength == 4);
+
+    const uint8_t receiveChannel[] = {3};
+    uint8_t systemChange[16];
+    size_t systemChangeLength = 0;
+    assert(buildParameterChange(0, {0x00,0x00,0x01}, receiveChannel, 1,
+                                systemChange, sizeof(systemChange),
+                                systemChangeLength) == Status::Ok);
+    assert(handler.handle(systemChange, systemChangeLength, output) ==
+           SysExHandlerStatus::ParameterApplied);
+
+    uint8_t systemDumpRequest[16];
+    size_t systemDumpRequestLength = 0;
+    assert(buildDumpRequest(0, kSystemCommonAddress, systemDumpRequest,
+                            sizeof(systemDumpRequest), systemDumpRequestLength) == Status::Ok);
+    assert(handler.handle(systemDumpRequest, systemDumpRequestLength, output) ==
+           SysExHandlerStatus::ResponseSent);
+    assert(validateBulkDump(&output.messages.back()[0],
+                            output.messages.back().size()) == Status::Ok);
+    output.messages.clear();
+
     uint8_t request[16];
     size_t requestLength = 0;
     assert(buildParameterRequest(0, {0x30,0x00,0x10}, request,
