@@ -28,6 +28,7 @@ enum class MidiAdapterStatus {
     ProgramLoaded,
     StorageUnavailable,
     ProgramLoadFailed,
+    StorageFailure,
     EngineFailure,
     InvalidMessage,
     UnsupportedMessage,
@@ -101,7 +102,7 @@ public:
         const uint8_t bank = program / 8;
         const uint8_t slot = program % 8;
         return store_->saveProgram(bank, slot, voice)
-            ? MidiAdapterStatus::Ok : MidiAdapterStatus::ProgramLoadFailed;
+            ? MidiAdapterStatus::Ok : MidiAdapterStatus::StorageFailure;
     }
 
     SysExHandlerStatus lastSysExStatus() const { return lastSysExStatus_; }
