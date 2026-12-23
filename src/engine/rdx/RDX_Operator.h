@@ -66,6 +66,9 @@ public:
         phaseInc_ = freqHz * ctl_.detuneCoef[idx_] * DIV_SAMPLE_RATE;
     }
 
+    inline bool isAttacking() const {
+        return params_.enable && params_.outLevel && env_.getStage() == RDX_Envelope::Stage::ATTACK;
+    }
     inline bool isActive() const { return env_.isActive(); }
     inline float getEnvLevel() const { return env_.getLevel(); }
 
