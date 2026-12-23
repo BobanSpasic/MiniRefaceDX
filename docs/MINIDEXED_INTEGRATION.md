@@ -1,69 +1,29 @@
 # MiniDexed integration findings
 
-This document records an inspection of the public `BobanSpasic/MiniDexed`
-source tree. MiniRefaceDX remains a separate repository; these findings are
-used to define an adapter boundary, not to copy or modify the MiniDexed tree.
+MiniRefaceDX remains a separate repository; these notes define the adapter boundary and do not modify the original MiniDexed tree.
 
-## Existing host responsibilities
+## Existing MiniDexed responsibilities
 
-The MiniDexed application is a Circle bare-metal program. Its kernel initializes
-Circle services, USB MIDI, configuration, and the `CMiniDexed` application
-object. The main processing loop calls `CMiniDexed::Process()`, updates the
-screen, and services CPU throttling.
+The original MiniDexed application uses Circle bare-metal services and provides audio, MIDI device enumeration/routing, configuration, SD-card access, display, buttons and its Dexed-specific menus. Its MIDI layer currently routes MIDI to DX7/TG instances and has DX7-oriented SysEx handling. Those structures cannot be reused as if Reface DX's voice blocks or parameter addresses were DX7-compatible.
 
-The source tree separates several concerns:
+The existing MiniDexed SD-card loader uses standard C file operations (opendir, fopen, fread) for SysEx banks. The MiniRefaceDX file store uses the same standard-library style but a separate versioned per-program format. The platform must create the configured directory before constructing the store.
 
-- `kernel.cpp` / `kernel.h`: Circle startup, USB setup, scheduler and main loop.
-- `mididevice.cpp` / `mididevice.h`: MIDI device enumeration/routing, channel
-  mapping, MIDI thru and incoming SysEx dispatch.
-- `uimenu.cpp` / `uimenu.h`: current Dexed-oriented menu and parameter editor.
-- `config.cpp` / `config.h`: persistent configuration.
-- `Synth_Dexed`: a separate Git submodule used by the current build.
-- `dexedadapter.h`: synchronization wrapper around the Dexed synthesis API.
+## Adapter boundary now available
 
-The current `mididevice.h` defines `MAX_DX7_SYSEX_LENGTH` as 4104 bytes.
-That is a MiniDexed/DX7 implementation limit, not evidence of the correct
-maximum Reface DX message size. MiniRefaceDX must define its own limit based on
-verified Reface DX message formats and the available memory budget.
+- RefaceDxEngine: portable synthesis facade; one global-state engine instance; fixed-size render blocks.
+- RefaceDxMidiAdapter: MIDI channel-message and incremental SysEx dispatch.
+- RefaceDxSysExHandler: Yamaha identity, parameter and voice-dump commands.
+- VoiceProgramStore: abstract 4-bank × 8-slot persistence contract.
+- RefaceDxFileProgramStore: SD/newlib-compatible implementation using .rdxv files.
 
-## Proposed MiniRefaceDX boundary
+## Circle work still outstanding
 
-The new engine should expose a small platform-neutral interface:
+1. Add the engine/effects objects to the MiniDexed application lifetime (static/member storage, not a small interrupt stack).
+2. Route the MiniDexed audio callback into 64-frame engine blocks and confirm the configured sample rate matches the compile-time engine rate.
+3. Feed USB/DIN MIDI messages to RefaceDxMidiAdapter, preserving complete SysEx framing and channel filtering.
+4. Queue SysEx responses for the MIDI transmit task; do not perform USB/DIN writes in audio context.
+5. Create the voice directory on the SD card and connect the file store.
+6. Replace Dexed menu/parameter pages with Reface DX common, four operator and two effect-slot pages.
+7. Build and boot on Pi 4; measure worst-case render time with eight voices and both effects slots.
 
-1. Load and serialize one internal voice model.
-2. Receive note-on, note-off, controllers, pitch bend and channel pressure.
-3. Render a bounded block of stereo or mono samples.
-4. Apply voice-level parameter changes without depending on Circle classes.
-5. Report engine capabilities and resource usage for the Pi 4 target.
-
-The MiniDexed/Circle adapter should own hardware-specific concerns: audio
-buffers, scheduling, MIDI device callbacks, locking/interrupt constraints,
-configuration persistence, buttons and display drawing. The portable engine
-must not include Circle headers.
-
-The existing MIDI device layer can be adapted to route Reface DX SysEx bytes
-to a protocol decoder, but the current DX7-oriented voice dump path and
-parameter menus must not be reused as if their formats were compatible.
-
-## Initial host-testable implementation
-
-`src/midi/sysex_stream_parser.h` provides only incremental MIDI SysEx framing.
-It handles split input chunks, real-time bytes interleaved in SysEx, malformed
-status bytes, message restart and bounded-buffer overflow. It deliberately does
-not decode Yamaha manufacturer/model IDs, addresses, parameter IDs, dump
-formats or checksums. Those must be implemented only after verification against
-authoritative Reface DX documentation and captured hardware traffic.
-
-Run the host test suite with:
-
-```sh
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-## Current status
-
-The parser and host tests are scaffolding, not a Reface DX SysEx implementation.
-No audio engine, voice compatibility layer, Yamaha protocol decoder or Pi 4
-firmware build is claimed by this milestone.
+The repository currently has a host build only. It does not yet contain the Circle application, the actual Circle callback glue or a firmware target.
