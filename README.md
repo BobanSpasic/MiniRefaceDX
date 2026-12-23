@@ -4,33 +4,33 @@ A separate Reface DX-inspired four-operator FM synthesizer project targeting the
 
 The goal is a close, playable Yamaha Reface DX reproduction with native Reface DX MIDI and SysEx voice exchange. This repository does not modify the original MiniDexed repository or the TX81Z project.
 
-## Implemented in the portable project
+## Implemented portable runtime
 
-- Imported GPLv3 RDX four-operator synthesis core, including envelopes, pitch envelope, LFO, voice allocation and all twelve algorithm code paths.
-- Imported two-slot effects host and eight effect processors: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb.
-- Reface DX voice and system-common data models, parameter address mapping and Yamaha range validation.
-- Yamaha SysEx identity reply, parameter changes/requests, system-common dump receive/transmit, voice bulk dump receive/transmit and checksum validation.
-- Channel-aware MIDI note, CC, pitch-bend, channel-mode and program-change dispatch; Yamaha MIDI Control Mode CC mappings and all-channel receive mode.
-- Versioned CRC-protected .rdxv voice files and an SD/newlib-compatible 4-bank × 8-program file store.
-- MiniDexed-facing mono/stereo float-buffer adapter.
-- Host tests for protocol, voice/system data, persistence, MIDI routing and all twelve algorithm render paths.
+- Imported GPLv3 RDX four-operator synthesis core and all twelve algorithm paths.
+- Two-slot effects host: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb.
+- Reface DX voice and system-common data models, parameter address mapping and semantic range validation.
+- Yamaha SysEx identity, system-common dump, voice bulk dump, parameter change/request and dump request/reply handling.
+- Channel-aware MIDI note, CC, pitch bend, channel modes, program change, MIDI Control Mode CC mapping, omni receive and Active Sensing timeout recovery.
+- Four banks × eight programs stored as versioned CRC-protected .rdxv voice files.
+- Versioned CRC-protected system settings file; receive channel and MIDI Control Mode persist across restart.
+- Portable RefaceDxRuntime composition, MiniDexed mono/stereo audio-buffer adapter and front-panel editor/menu model for common, operator, effects and system pages.
 
 ## Current integration boundary
 
-The engine and protocol layers are host-buildable and separate from Circle. RefaceDxEngine currently wraps the imported engine's global RDX_State, so it is a single-instance engine. The platform directory provides audio-buffer and file-store adapters, but not yet the final Circle audio callback, USB/DIN MIDI registration, MiniDexed menu replacement or complete firmware target.
+The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. The MiniDexed platform directory provides audio-buffer and SD/newlib storage adapters, but this repository does not yet contain the final Circle application glue, USB/DIN MIDI registration, actual MiniDexed screen/button wiring or a Circle firmware target.
 
 ## Validation status
 
-GitHub Actions passed all 13 registered host tests on commit 2566869, including all twelve algorithm selections, effects rendering, SysEx, MIDI Control Mode and voice persistence. A MiniDexed-facing audio-buffer adapter and its test have since been added; the newest CI run is pending. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
+GitHub Actions run [51455719197](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51455719197) built and passed all 18 registered host tests. This includes protocol, system and voice persistence, MIDI routing, editor model, all twelve algorithm render paths and the audio adapter. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
 
 ## Target platform and compatibility goals
 
 - Raspberry Pi 4 running Circle with MiniDexed audio, MIDI, display, buttons and configuration infrastructure.
 - Four-operator FM synthesis, all twelve algorithms, Reface DX envelopes/LFO/operator behavior and two effects slots.
 - Native Reface DX system/voice SysEx, parameter changes, requests, voice dumps and program changes.
-- Patch save/load and real Reface DX interoperability.
+- Patch and system save/load, plus real Reface DX interoperability.
 
-Compatibility is a validation target, not a claim that the current repository is already a finished hardware product.
+Compatibility is a validation target, not a claim that this is already a finished hardware product.
 
 ## Source and license
 
@@ -44,6 +44,4 @@ The imported RDX engine and effects originate from [PicoFaceDX](https://github.c
 - [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan and status](docs/VALIDATION.md)
 
-## Host build
-
-Run CMake configure, build and CTest from the repository root. The host build is not a Circle firmware build.
+Run CMake configure, build and CTest from the repository root for the host build. The host build is not a Circle firmware build.
