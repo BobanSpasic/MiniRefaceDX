@@ -73,7 +73,7 @@ int main() {
     for (size_t i = 0; i < dump.size(); ++i) {
         const SysExHandlerStatus status = handler.handle(
             &dump[i][0], dump[i].size(), output);
-        if (i + 1 == dump.size()) assert(status == SysExHandlerStatus::VoiceLoaded);
+        if (i == 5) assert(status == SysExHandlerStatus::VoiceLoaded);
         else assert(status == SysExHandlerStatus::VoiceBlockAccepted);
     }
     assert(engine.isReady());
