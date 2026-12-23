@@ -1,47 +1,38 @@
-# Validation plan
+# Validation plan and current status
 
-This document defines tests required before claiming Reface DX compatibility.
+A test passing on the host is not proof of Reface DX sound or hardware compatibility. The following gates remain mandatory before release.
 
 ## Engine
 
-- Verify all twelve algorithm routings against the documented Reface DX algorithm diagrams.
-- Verify each operator's frequency mode, coarse/fine frequency, detune, level and envelope behavior.
-- Verify amplitude and pitch envelopes, key scaling, velocity response and LFO modulation.
-- Verify note-on, note-off, sustain, repeated notes, voice stealing and release tails.
-- Verify effects individually and in two-slot combinations.
-- Measure worst-case CPU time, memory use and audio underruns on Raspberry Pi 4.
+- Compare all twelve algorithm routings with Yamaha's diagrams.
+- Verify operator frequency, coarse/fine, detune, feedback, key scaling, velocity response and envelope behavior.
+- Verify amplitude and pitch envelopes, LFO waveform/rate/delay/depth and modulation routing.
+- Verify note priority, repeated notes, sustain, voice stealing and release tails.
+- Measure both effects slots individually and in combinations.
+- Measure worst-case Pi 4 CPU time, memory and audio underruns at target sample rate and polyphony.
 
-## Patch model
+## Voice model and persistence
 
-- Round-trip a known patch through decode/encode without changing any parameter.
-- Test minimum, maximum and reserved parameter values.
-- Test voice name encoding and all operator/common parameter blocks.
-- Reject malformed lengths and out-of-range values safely.
+- Round-trip common and four operator blocks without changing bytes.
+- Verify every mapped parameter range and reserved address.
+- Verify versioned .rdxv encoding, CRC-16, invalid/truncated files and interrupted writes.
+- Verify bank/program mapping and save/load on the MiniDexed SD card.
 
-## SysEx
+## SysEx and MIDI
 
-- Verify manufacturer/device/model framing and message lengths against Yamaha documentation and reference captures.
-- Verify parameter-change and parameter-request address/data mapping.
-- Verify single-voice and bulk voice dump receive/transmit.
-- Verify checksum calculation and 7-bit packing rules for every supported dump format.
-- Test fragmented input, interleaved real-time MIDI, truncated messages and oversized input.
-- Compare transmitted dumps with a Reface DX and verify round-trip loading.
+- Verify manufacturer/model/device framing and message lengths against Yamaha documentation and hardware captures.
+- Test parameter change/request, identity reply, voice dump request and seven-block bulk voice exchange.
+- Test block ordering, optional header/footer markers, duplicate blocks, malformed checksums and device-number mismatch.
+- Test MIDI note, velocity-zero note-off, CC, pitch bend, channel modes and program changes.
+- Compare transmitted voice dumps and parameter replies with a physical Reface DX.
 
 ## Interoperability
 
-- Real Reface DX: primary reference for sound, patch exchange and protocol behavior.
-- Dexed: test only the voice formats and workflows it actually supports; do not assume full Reface DX compatibility.
-- Soundmondo: test connection and voice transfer on supported host/MIDI configurations.
+- Physical Yamaha Reface DX is the primary reference for sound and protocol behavior.
+- Dexed and Soundmondo should only be claimed compatible for workflows they actually support.
 
-## Status
+## Current evidence
 
-Authored host test suites cover SysEx stream framing, Reface DX message
-builders, bulk-block checksum validation, seven-block voice serialization,
-out-of-order voice-block assembly, raw voice-to-engine patch conversion and
-an initial RDX engine compile/render smoke test. The engine smoke test is wired into CMake and GitHub Actions, but
-has been confirmed by GitHub Actions on commit
-`95fa9c26ef991f8c1b0839bd1779a7a2d67d0cd6`: all seven registered host tests
-passed, including the raw voice-to-engine render facade test. This is Linux
-host validation only; it does not establish Reface DX sound accuracy or Pi 4
-real-time performance. No hardware interoperability or
-Raspberry Pi 4 real-time measurements have been performed.
+GitHub Actions run 51453593180 passed all 10 registered host tests, including SysEx dispatch, MIDI events, voice loading, effects rendering and the RDX engine facade. A CRC-protected voice-file codec and SD program-store implementation plus two additional tests have since been committed; the newest CI run is pending.
+
+No Circle firmware build, Pi 4 timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
