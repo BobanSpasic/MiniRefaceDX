@@ -23,6 +23,7 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
 - **LFO timing:** delay is a true wait before modulation begins; fade-in starts
   after the delay and uses separate start/end gains to preserve block-boundary
   continuity.
+- **Keyboard scaling:** ported FM1's breakpoint-relative linear/exponential attenuation and boost curves using the extended level-gain lookup, with bounded interpolation.
 - **Voice allocation:** developing audible carrier attacks receive a temporary
   stealing penalty. Modulator-only operators and carriers with zero output
   level do not receive that protection.
@@ -45,9 +46,9 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
 
 ## Remaining port work
 
-1. Compare FM1 and MiniRefaceDX keyboard-scaling curves numerically, port only
-   corrections that are supported by reference behavior, and add boundary
-   tests across all notes/depths/curve modes.
+1. Validate the ported keyboard-scaling curves numerically against FM1's
+   current implementation and reference behavior; add boundary tests across
+   all notes, depths and curve modes.
 2. Compare each of the two MiniRefaceDX effects slots against FM1's latest
    effect implementations and calibration. Verify wet/dry level, DC offset,
    clipping and tail behavior for every effect and combinations; do not blindly
