@@ -8,6 +8,7 @@
 #define MINIREFACEDX_RDX_ENGINE_ADAPTER_H
 
 #include "RDX_Synth.h"
+#include "DX_FXHost.h"
 #include "rdx_voice_adapter.h"
 #include "../../voice/reface_dx_parameters.h"
 
@@ -28,6 +29,7 @@ class RefaceDxEngine {
 public:
     RefaceDxEngine() : ready_(false), receiveChannel_(0) {
         synth_.init();
+        effects_.init(static_cast<float>(SAMPLE_RATE));
     }
 
     EngineStatus loadVoice(const reface_dx::VoiceData& voice) {
@@ -109,6 +111,8 @@ public:
         if (frames % DMA_BUFFER_LEN != 0) return EngineStatus::InvalidArgument;
         for (uint32_t offset = 0; offset < frames; offset += DMA_BUFFER_LEN)
             synth_.renderAudioBlock(left + offset, right + offset, DMA_BUFFER_LEN);
+        for (uint32_t offset = 0; offset < frames; offset += DMA_BUFFER_LEN)
+            effects_.process(left + offset, right + offset, DMA_BUFFER_LEN);
         return EngineStatus::Ok;
     }
 
@@ -116,6 +120,7 @@ public:
 
 private:
     RDX_Synth synth_;
+    DX_FXHost effects_;
     reface_dx::VoiceData voice_{};
     bool ready_;
     uint8_t receiveChannel_;
