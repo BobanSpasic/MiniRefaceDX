@@ -34,6 +34,7 @@ int main() {
     bridge.onSysExBytes(identity, sizeof(identity), &recorder, 3, 1000);
     assert(recorder.cable == 3);
     assert(recorder.bytes.size() == 15 && recorder.bytes[8] == 0x53);
+    bridge.onSysExBytes(0, 1, &recorder, 3, 1001);
 
     assert(bridge.onMidiMessage(0x90, 60, 100, 1010) ==
            reface_dx::MidiAdapterStatus::Ok);
