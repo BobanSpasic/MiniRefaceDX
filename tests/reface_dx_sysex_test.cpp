@@ -39,7 +39,7 @@ static void test_voice_common_bulk_block() {
     uint8_t out[64] = {};
     size_t length = 0;
     assert(buildBulkDump(0, a, data, sizeof(data), out, sizeof(out), length) == Status::Ok);
-    assert(length == 49);
+    assert(length == 51);
     assert(out[0] == 0xF0 && out[1] == 0x43 && out[2] == 0x00);
     assert(out[5] == 0x00 && out[6] == 0x2A);
     assert(out[7] == 0x05 && out[8] == 0x30 && out[9] == 0x00 && out[10] == 0x00);
@@ -60,6 +60,31 @@ static void test_operator_bulk_block_length() {
     assert(validateBulkDump(out, length) == Status::Ok);
 }
 
+
+static void test_dump_request() {
+    const Address a = {0x0E, 0x0F, 0x00}; // Voice bulk header request address
+    uint8_t out[10] = {};
+    size_t length = 0;
+    assert(buildDumpRequest(1, a, out, sizeof(out), length) == Status::Ok);
+    const uint8_t expected[] = {0xF0,0x43,0x21,0x7F,0x1C,0x05,0x0E,0x0F,0x00,0xF7};
+    assert(length == sizeof(expected));
+    assert(memcmp(out, expected, sizeof(expected)) == 0);
+    assert(classify(out, length) == MessageKind::DumpRequest);
+}
+
+static void test_small_output_buffers_are_safe() {
+    const Address a = {0x30, 0x00, 0x12};
+    const uint8_t value[] = {0x01};
+    uint8_t out[10] = {};
+    size_t length = 123;
+    assert(buildParameterChange(0, a, value, 1, out, 10, length) == Status::BufferTooSmall);
+    assert(length == 0);
+    assert(buildParameterRequest(0, a, out, 9, length) == Status::BufferTooSmall);
+    assert(length == 0);
+    assert(buildBulkDump(0, a, value, 1, out, 13, length) == Status::BufferTooSmall);
+    assert(length == 0);
+}
+
 static void test_reject_non_seven_bit_data_and_addresses() {
     const Address a = {0x30, 0x00, 0x12};
     const uint8_t bad[] = {0x80};
@@ -76,6 +101,8 @@ int main() {
     test_parameter_request();
     test_voice_common_bulk_block();
     test_operator_bulk_block_length();
+    test_dump_request();
+    test_small_output_buffers_are_safe();
     test_reject_non_seven_bit_data_and_addresses();
     return 0;
 }
