@@ -22,7 +22,8 @@ repository.
 
 **Early infrastructure milestone.** A portable, bounded MIDI SysEx byte-stream framer, Reface DX message builders
 (parameter change, parameter request, dump request and bulk blocks), bulk-block
-checksum validation and host tests are now present. The MiniDexed integration
+checksum validation, a raw voice-block model, a seven-message voice-dump
+serializer and host tests are now present. The MiniDexed integration
 boundaries have been inspected and documented. No Reface DX synthesis engine,
 complete voice-dump assembler, parameter decoder, voice model or Pi 4 firmware
 build is implemented yet.
