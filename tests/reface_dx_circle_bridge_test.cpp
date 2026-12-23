@@ -1,4 +1,5 @@
 #include "../src/platform/minidexed/reface_dx_circle_bridge.h"
+#include "../src/platform/minidexed/reface_dx_sysex_tx_queue.h"
 
 #include <cassert>
 #include <cstdint>
@@ -23,24 +24,39 @@ static bool sendMidi(void* context, const uint8_t* bytes,
     return true;
 }
 
+static void drainOne(RefaceDxSysExTxQueue& queue, MidiRecorder& recorder,
+                     unsigned expectedCable) {
+    uint8_t bytes[RefaceDxSysExTxQueue::kMaxMessageBytes];
+    size_t length = 0;
+    unsigned cable = 0;
+    void* device = 0;
+    assert(queue.dequeue(device, cable, bytes, sizeof(bytes), length));
+    assert(device == &recorder && cable == expectedCable);
+    assert(sendMidi(device, bytes, length, cable));
+}
+
 int main() {
     const char* root = "/tmp/minirefacedx-circle-bridge-test";
     mkdir(root, 0777);
     MidiRecorder recorder{};
-    RefaceDxCircleBridge bridge(sendMidi, root);
+    RefaceDxSysExTxQueue txQueue;
+    RefaceDxQueuedSysExDestination destination{&txQueue, &recorder};
+    RefaceDxCircleBridge bridge(enqueueRefaceDxSysEx, root);
     assert(bridge.initialize());
 
     const uint8_t identity[] = {0xF0,0x7E,0x00,0x06,0x01,0xF7};
-    assert(bridge.onSysExBytes(identity, sizeof(identity), &recorder, 3, 1000));
-    assert(recorder.bytes.empty()); // Callback only queues; dispatch is deferred.
+    assert(bridge.onSysExBytes(identity, sizeof(identity), &destination, 3, 1000));
+    assert(recorder.bytes.empty()); // No MIDI write from the input callback.
     assert(bridge.processPendingMidi(1000) == 1);
-    assert(recorder.cable == 3);
+    assert(recorder.bytes.empty()); // SysEx reply is queued for MIDI task.
+    drainOne(txQueue, recorder, 3);
     assert(recorder.bytes.size() == 15 && recorder.bytes[8] == 0x53);
-    recorder.bytes.clear();
 
-    assert(bridge.onMidiStreamBytes(identity, 3, &recorder, 3, 1001));
-    assert(bridge.onMidiStreamBytes(identity + 3, 3, &recorder, 3, 1002));
+    recorder.bytes.clear();
+    assert(bridge.onMidiStreamBytes(identity, 3, &destination, 3, 1001));
+    assert(bridge.onMidiStreamBytes(identity + 3, 3, &destination, 3, 1002));
     assert(bridge.processPendingMidi(1002) == 2);
+    drainOne(txQueue, recorder, 3);
     assert(recorder.bytes.size() == 15 && recorder.bytes[8] == 0x53);
 
     assert(bridge.onMidiMessage(0x90, 60, 100, 1010));
@@ -54,7 +70,7 @@ int main() {
     assert(!bridge.onMidiMessage(0xB0, 7, 100, 1500));
     assert(bridge.droppedPackets() == 1);
     assert(bridge.processPendingMidi(1500) == 15);
-    assert(!bridge.onSysExBytes(0, 1, &recorder, 3, 1600));
+    assert(!bridge.onSysExBytes(0, 1, &destination, 3, 1600));
 
     float stereo[128] = {};
     assert(bridge.renderStereo(stereo, 64) == rdx::EngineStatus::Ok);
