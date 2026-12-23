@@ -9,8 +9,8 @@
 using minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination;
 using minirefacedx::platform::minidexed::RefaceDxSysExTxQueue;
 
-static const unsigned kCircleSoundChunkWords = 2048;
-static const unsigned kSoundQueueFrames = 1024;
+static const unsigned kCircleSoundChunkWords = 256; // 128 stereo frames per DMA buffer
+static const unsigned kSoundQueueFrames = 512;       // four DMA buffers of prebuffer
 
 CKernel::CKernel()
 : CStdlibAppStdio("MiniRefaceDX"),
