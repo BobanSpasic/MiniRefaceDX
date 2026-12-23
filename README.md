@@ -13,7 +13,8 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 - Explicit outgoing voice/system dump, parameter change and request APIs.
 - Channel-aware MIDI note, CC, pitch bend, channel modes, program change, MIDI Control Mode CC mapping, omni receive and Active Sensing recovery.
 - Four banks × eight programs saved as versioned CRC-protected .rdxv files; system settings persist in a separate .rdxs file.
-- Portable RefaceDxRuntime composition, MiniDexed mono/stereo audio-buffer adapter, Circle callback bridge and front-panel editor/menu model.
+- Portable RefaceDxRuntime, mono/stereo audio adapter, bounded Circle MIDI callback bridge, deferred SysEx transmit queue and front-panel editor/menu model.
+- Engine state lock serializes control/patch changes against audio rendering; MIDI callbacks enqueue rather than mutating the synth.
 
 ## Current integration boundary
 
@@ -21,7 +22,7 @@ The portable runtime and host tests are in place. RefaceDxEngine still wraps the
 
 ## Validation status
 
-GitHub Actions run [51456269719](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51456269719) built and passed all 20 registered host tests. This includes protocol, system and voice persistence, MIDI routing, explicit SysEx transmission, editor model, all twelve algorithm render paths, effects and Circle callback bridge tests. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
+GitHub Actions run [51457187462](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51457187462) built and passed all 21 registered host tests. This includes protocol, system and voice persistence, MIDI routing, explicit SysEx transmission, editor model, all twelve algorithm render paths, effects, fragmented MIDI input, callback queue overflow and SysEx transmit queue tests. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
 
 ## Target platform and compatibility goals
 
