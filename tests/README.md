@@ -14,6 +14,8 @@ Current suites:
 - `reface_dx_voice_assembler_test.cpp`: out-of-order receive assembly,
   optional header/footer markers, duplicate policy, device consistency,
   malformed blocks and unsupported addresses.
+- `rdx_engine_smoke_test.cpp`: compiles the imported RDX synthesis core,
+  initializes a patch, renders note-on samples and checks finite output.
 
 Run from the repository root:
 
