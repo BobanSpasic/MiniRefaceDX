@@ -1,0 +1,25 @@
+# MiniRefaceDX Circle bare-metal smoke target for Raspberry Pi 4.
+# Uses the same Circle/Newlib layout as circle-stdlib's stdio samples.
+
+include ../../circle-stdlib/Config.mk
+
+CIRCLEHOME = ../../circle-stdlib/libs/circle
+NEWLIBDIR = ../../circle-stdlib/install/$(NEWLIB_ARCH)
+
+OBJS = main.o kernel.o
+
+include $(CIRCLEHOME)/Rules.mk
+
+CFLAGS += -I "$(NEWLIBDIR)/include" -I $(STDDEF_INCPATH) -I ../../circle-stdlib/include -I ../../src
+
+LIBS := "$(NEWLIBDIR)/lib/libm.a" "$(NEWLIBDIR)/lib/libc.a" "$(NEWLIBDIR)/lib/libcirclenewlib.a" \
+    $(CIRCLEHOME)/addon/SDCard/libsdcard.a \
+    $(CIRCLEHOME)/lib/usb/libusb.a \
+    $(CIRCLEHOME)/lib/input/libinput.a \
+    $(CIRCLEHOME)/addon/fatfs/libfatfs.a \
+    $(CIRCLEHOME)/lib/fs/libfs.a \
+    $(CIRCLEHOME)/lib/net/libnet.a \
+    $(CIRCLEHOME)/lib/sched/libsched.a \
+    $(CIRCLEHOME)/lib/libcircle.a
+
+-include $(DEPS)
