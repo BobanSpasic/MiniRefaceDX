@@ -100,5 +100,12 @@ int main() {
     const uint8_t malformed[] = {0xF0,0x43,0x01,0x90,0xF7};
     midi.feedMidiBytes(malformed, sizeof(malformed));
     assert(midi.lastParserError() == SysExSink::UnexpectedStatus);
+
+    midi.setClockMs(1000);
+    midi.feedMidiByte(0xFE); // Yamaha Active Sensing
+    assert(midi.activeSensingEnabled());
+    assert(!midi.pollActiveSensing(1349));
+    assert(midi.pollActiveSensing(1350)); // 350 ms without MIDI activity
+    assert(!midi.activeSensingEnabled());
     return 0;
 }
