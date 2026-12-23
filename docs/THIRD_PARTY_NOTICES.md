@@ -1,26 +1,20 @@
 # Third-party notices and licensing
 
-## Candidate synthesis engine
+## RDX synthesis engine and effects
 
-The initial technical candidate is:
+The imported synthesis and effects implementation originates from:
 
 - [PicoFaceDX](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX)
 - [RDX-Reface-DX-emu](https://github.com/copych/RDX-Reface-DX-emu)
 
-The PicoVintageSynthCollection repository contains a GPLv3 license and identifies PicoFaceDX's engine as ported from an ESP32/Arduino Reface DX reference. The original RDX-Reface-DX-emu repository's public GitHub metadata still reports no detected license, and its README does not itself state a license.
+The PicoVintageSynthCollection revision inspected for this port is 37ba4b86e8f3c98a9b56d06ddf47914210ce1625. The imported RDX core, effect host and effect processors retain their GPL SPDX headers and upstream source comments.
 
-**Licensing status for this project:** the project has received confirmation that the candidate Reface DX synthesis engine is licensed under GNU GPL version 3. This confirmation resolves the previous reuse gate for the engine. The project records this confirmation separately because the original repository's public metadata has not been updated to reflect it. The source port will preserve upstream copyright notices and document every imported or adapted file.
+The project received confirmation that the candidate Reface DX synthesis engine is licensed under GPLv3. The original RDX-Reface-DX-emu repository's public GitHub license metadata has not been updated; this confirmation is recorded separately here. This project includes GPL-3.0-or-later terms in its root LICENSE.
 
-## Provenance and compliance checklist
+## Compliance
 
-- Candidate source: [PicoFaceDX](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX), derived from [RDX-Reface-DX-emu](https://github.com/copych/RDX-Reface-DX-emu).
-- Reference collection revision inspected: `37ba4b86e8f3c98a9b56d06ddf47914210ce1625`.
-- Engine license status: GPLv3 confirmed for this project; the repository-level license text is included as `LICENSE`.
-- Preserve original copyright and license headers; mark modified files and dates as required by GPLv3.
-- Keep a per-file provenance ledger for imported and adapted engine files.
-- Independently verify factory voice data, presets and other assets; the engine's GPLv3 confirmation does not automatically establish their licensing.
-- When distributing firmware or binaries, provide the corresponding source and other GPLv3-required materials for the conveyed build.
-
-## Project license
-
-MiniRefaceDX is released under GNU GPL version 3. See the root `LICENSE` file. Third-party assets may have separate terms and are tracked independently.
+- Preserve upstream copyright and license notices.
+- Mark local modifications clearly and retain per-file provenance.
+- Do not assume that factory presets, voice banks, screenshots or other bundled assets are covered by the engine license; review each asset separately.
+- When distributing firmware or binaries, provide corresponding source and all GPLv3-required materials.
+- Circle and MiniDexed remain external projects with their own licensing and attribution requirements.
