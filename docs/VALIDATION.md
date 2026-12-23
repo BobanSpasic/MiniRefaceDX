@@ -16,6 +16,7 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 - Round-trip common and four operator blocks without changing bytes.
 - Verify every mapped parameter range and reserved address.
 - Verify versioned .rdxv encoding, CRC-16, invalid/truncated files and interrupted writes.
+- Verify versioned system settings, CRC-16, receive-channel and MIDI Control Mode persistence.
 - Verify bank/program mapping and save/load on the MiniDexed SD card.
 
 ## SysEx and MIDI
@@ -24,8 +25,13 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 - Test system-common bulk dump, parameter change/request and dump request.
 - Test identity reply, voice dump request and seven-block bulk voice exchange.
 - Test block ordering, optional header/footer markers, duplicate blocks, malformed checksums and device-number mismatch.
-- Test MIDI note, velocity-zero note-off, CC, pitch bend, channel modes, MIDI Control Mode gating, algorithm/operator CC mappings and omni channel.
+- Test MIDI note, velocity-zero note-off, CC, pitch bend, channel modes, MIDI Control Mode gating, algorithm/operator CC mappings, omni channel and Active Sensing timeout.
 - Compare transmitted voice dumps and parameter replies with a physical Reface DX.
+
+## User interface
+
+- Verify the editor model's common, voice-name, operator, effects and system pages against the actual MiniDexed display/button navigation.
+- Confirm all parameter ranges, multi-byte fields and edit/save workflows on the device.
 
 ## Interoperability
 
@@ -34,6 +40,6 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 
 ## Current evidence
 
-GitHub Actions run 51454610707 passed all 13 registered host tests, including all twelve algorithm render paths, MIDI Control Mode mapping, system-common SysEx, voice persistence, effects rendering and the RDX engine facade. A MiniDexed-facing audio buffer adapter and an additional test have since been added; the newest CI run is pending.
+GitHub Actions run [51455719197](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51455719197) passed all 18 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx, the editor model and mono/stereo audio-buffer adapter.
 
 No Circle firmware build, Pi 4 timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
