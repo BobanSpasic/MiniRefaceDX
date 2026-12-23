@@ -43,7 +43,9 @@ The imported RDX engine and effects originate from [PicoFaceDX](https://github.c
 - [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
 - [Circle integration hooks](docs/MINIDEXED_CIRCLE_HOOKS.md)
 - [Reface DX SysEx protocol reference](docs/REFACE_DX_SYSEX.md)
-- [FM1-RDX effects port status](docs/FM1_EFFECTS_PORT.md)\n- [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
+- [FM1-RDX effects port status](docs/FM1_EFFECTS_PORT.md)
+- [FM1-RDX DSP port status](docs/FM1_RDX_DSP_PORT.md)
+- [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan and status](docs/VALIDATION.md)
 - [Pi 4 and Reface DX device test procedure](docs/DEVICE_TEST_PROCEDURE.md)
 
