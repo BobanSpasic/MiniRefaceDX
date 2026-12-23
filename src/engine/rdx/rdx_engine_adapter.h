@@ -147,6 +147,15 @@ public:
         if (channel > 15 || controller > 127 || value > 127)
             return EngineStatus::InvalidArgument;
         if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
+        reface_dx::Address address = {0, 0, 0};
+        uint8_t parameterValue = 0;
+        const reface_dx::ControlChangeMapStatus mapped =
+            reface_dx::mapRefaceDxControlChange(controller, value,
+                                                address, parameterValue);
+        if (mapped == reface_dx::ControlChangeMapStatus::InvalidValue)
+            return EngineStatus::InvalidParameter;
+        if (mapped == reface_dx::ControlChangeMapStatus::Mapped)
+            return applyParameterChange(address, &parameterValue, 1);
         synth_.processCC(channel, controller, value);
         return EngineStatus::Ok;
     }
