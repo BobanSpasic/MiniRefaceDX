@@ -13,11 +13,13 @@ The existing MiniDexed SD-card loader uses standard C file operations (opendir, 
 ## Adapter boundary now available
 
 - RefaceDxRuntime: portable single-instance composition of engine, MIDI/SysEx, voice store, system store and audio adapter.
-- RefaceDxAudioAdapter: planar engine output to interleaved stereo/mono float buffers.
+- RefaceDxAudioAdapter and RefaceDxCircleBridge: planar engine output to interleaved stereo/mono float buffers and callback routing.
 - RefaceDxMidiAdapter: MIDI channel-message and incremental SysEx dispatch, including MIDI Control Mode, omni channel and Active Sensing.
 - RefaceDxSysExHandler: Yamaha identity, system-common and voice-dump commands.
 - RefaceDxFileProgramStore and RefaceDxSystemFileStore: SD/newlib-compatible persistence.
 - RefaceDxEditor: display-independent menu/parameter model.
+
+See [the Circle hook guide](MINIDEXED_CIRCLE_HOOKS.md) for the concrete CMiniDexed, CMIDIDevice and ProcessSound integration points.
 
 ## Circle work still outstanding
 
