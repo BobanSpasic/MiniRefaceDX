@@ -8,11 +8,12 @@ This note records the first effects-focused port from FM1-RDX into MiniRefaceDX.
 - FM1-RDX's generated effect-level calibration table and interpolation model are integrated into the two-slot host. Makeup gain is smoothed after each effect; no gain is placed before an effect, so its drive/input behavior is preserved.
 - Touch Wah uses bounded input/output power tracking and the bounded binary32 inverse-square-root approximation. Makeup is held through silence and tails.
 - The common 0.90 output scale reserves digital headroom.
+- A fixed-memory, stereo-linked 128-frame lookahead output stage applies a -1 dBFS sample-peak ceiling, immediate lookahead attack and approximately 200 ms gain release. It starts with two silent DMA blocks while the lookahead buffer primes.
 - A host regression test covers DC convergence, split-block continuity and non-finite input handling.
 
 ## Not yet a completed port / validation gate
 
-The FM1-RDX output stage also uses a stereo-linked, 128-sample lookahead peak limiter with a -1 dBFS ceiling, anticipatory gain ramp, release behavior and panic/maintenance reset. That stage is not yet integrated into MiniRefaceDX; it needs to be adapted to MiniRefaceDX's 64-frame DMA/render contract and tested for latency and state reset.
+The lookahead stage is now adapted to MiniRefaceDX's 64-frame DMA contract. It adds 128 frames (about 2.9 ms at 44.1 kHz) of latency. It has host tests for linked stereo limiting and priming; panic/maintenance reset hooks and real-time behavior still require review on the actual Circle integration.
 
 The FM1-RDX calibration coefficients were measured on its own engine/effect build. They are carried over as a starting point, not asserted to be calibrated for MiniRefaceDX. Re-measure dry/wet AC RMS on MiniRefaceDX itself before treating the coefficients as final. In particular, test both slots in series, distortion drive, high-resonance Touch Wah, tails, low notes and all supported effect parameter extremes.
 
