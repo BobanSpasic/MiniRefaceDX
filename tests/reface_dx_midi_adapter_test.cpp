@@ -80,6 +80,9 @@ int main() {
     assert(midi.onMidiMessage(0xB0, 121, 0) == MidiAdapterStatus::Ok);
     assert(midi.saveCurrentProgram(17) == MidiAdapterStatus::Ok);
     assert(store.savedBank == 2 && store.savedSlot == 1);
+    store.saveOK = false;
+    assert(midi.saveCurrentProgram(17) == MidiAdapterStatus::StorageFailure);
+    store.saveOK = true;
 
     midi.setReceiveChannel(1);
     assert(midi.onMidiMessage(0x90, 60, 100) == MidiAdapterStatus::Ok);
