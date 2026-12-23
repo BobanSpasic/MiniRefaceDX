@@ -9,6 +9,7 @@
 
 #include "RDX_Synth.h"
 #include "rdx_voice_adapter.h"
+#include "../../voice/reface_dx_parameters.h"
 
 #include <cstdint>
 
@@ -19,12 +20,13 @@ enum class EngineStatus {
     Ok,
     NotReady,
     InvalidArgument,
-    InvalidVoiceData
+    InvalidVoiceData,
+    InvalidParameter
 };
 
 class RefaceDxEngine {
 public:
-    RefaceDxEngine() : ready_(false) {
+    RefaceDxEngine() : ready_(false), receiveChannel_(0) {
         synth_.init();
     }
 
@@ -34,11 +36,40 @@ public:
             return EngineStatus::InvalidVoiceData;
 
         synth_.applyPatch(patch);
+        voice_ = voice;
         // The upstream engine refreshes one voice's cached operator parameters
         // per call. Refresh all voices before allowing note allocation.
         for (int i = 0; i < MAX_VOICES; ++i) synth_.updateCache();
         ready_ = true;
         return EngineStatus::Ok;
+    }
+
+    EngineStatus applyParameterChange(const reface_dx::Address& address,
+                                       const uint8_t* data, size_t length) {
+        if (!ready_) return EngineStatus::NotReady;
+        reface_dx::VoiceData candidate = voice_;
+        if (reface_dx::applyVoiceParameterChange(candidate, address, data, length)
+                != reface_dx::ParameterStatus::Ok)
+            return EngineStatus::InvalidParameter;
+
+        RDX_Patch patch{};
+        if (decodeVoiceData(candidate, patch) != VoiceAdapterStatus::Ok)
+            return EngineStatus::InvalidVoiceData;
+        voice_ = candidate;
+        synth_.currentPatch() = patch;
+        for (int i = 0; i < MAX_VOICES; ++i) synth_.updateCache();
+        synth_.calcOutputGain();
+        return EngineStatus::Ok;
+    }
+
+    EngineStatus copyVoice(reface_dx::VoiceData& destination) const {
+        if (!ready_) return EngineStatus::NotReady;
+        destination = voice_;
+        return EngineStatus::Ok;
+    }
+
+    void setReceiveChannel(uint8_t channel) {
+        if (channel <= 15) receiveChannel_ = channel;
     }
 
     EngineStatus noteOn(uint8_t note, uint8_t velocity) {
@@ -64,6 +95,7 @@ public:
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15 || controller > 127 || value > 127)
             return EngineStatus::InvalidArgument;
+        if (channel != receiveChannel_) return EngineStatus::Ok;
         synth_.processCC(channel, controller, value);
         return EngineStatus::Ok;
     }
@@ -72,7 +104,9 @@ public:
         if (!ready_) return EngineStatus::NotReady;
         if ((left == 0 || right == 0) && frames != 0)
             return EngineStatus::InvalidArgument;
-        if (frames != 0) synth_.renderAudioBlock(left, right, frames);
+        if (frames % DMA_BUFFER_LEN != 0) return EngineStatus::InvalidArgument;
+        for (uint32_t offset = 0; offset < frames; offset += DMA_BUFFER_LEN)
+            synth_.renderAudioBlock(left + offset, right + offset, DMA_BUFFER_LEN);
         return EngineStatus::Ok;
     }
 
@@ -80,7 +114,9 @@ public:
 
 private:
     RDX_Synth synth_;
+    reface_dx::VoiceData voice_{};
     bool ready_;
+    uint8_t receiveChannel_;
 };
 
 } // namespace rdx
