@@ -15,6 +15,14 @@ static reface_dx::VoiceData makeVoice() {
     for (size_t i = 0x19; i <= 0x1C; ++i) voice.common[i] = 0x40;
     for (size_t op = 0; op < 4; ++op) {
         voice.operators[op][0] = 1;
+        voice.operators[op][1] = 127;
+        voice.operators[op][2] = 96;
+        voice.operators[op][3] = 96;
+        voice.operators[op][4] = 96;
+        voice.operators[op][5] = 127;
+        voice.operators[op][6] = 100;
+        voice.operators[op][7] = 80;
+        voice.operators[op][8] = 0;
         voice.operators[op][0x0F] = 1;
         voice.operators[op][0x10] = 1;
         voice.operators[op][0x16] = 1;
