@@ -1,49 +1,44 @@
 # Circle / MiniDexed application integration guide
 
-This guide targets MiniDexed main revision 3f0fb34f80247c393afa91684407aff135b86f1c. It is deliberately kept as an integration guide rather than an unverified patch against a moving upstream tree.
+This guide targets MiniDexed main revision 3f0fb34f80247c393afa91684407aff135b86f1c. It is an integration recipe, not a claim that the Circle firmware has already been built.
 
-MiniRefaceDX already supplies the portable runtime and callback contracts. The remaining work is to bind them to the actual Circle objects and application lifecycle.
+MiniRefaceDX supplies the portable runtime, editor model and Circle callback bridge. The remaining work is to bind these pieces to the actual Circle objects and application lifecycle.
 
 ## 1. Add the runtime to CMiniDexed lifetime
 
-Include these headers in the MiniDexed application translation unit:
+Include:
 
-- src/platform/minidexed/reface_dx_runtime.h
-- src/platform/minidexed/reface_dx_callback_output.h
+- src/platform/minidexed/reface_dx_circle_bridge.h
 - src/ui/reface_dx_editor.h
 
-Add long-lived members to CMiniDexed:
+Add a long-lived RefaceDxCircleBridge member (or a pointer created during Initialize) to CMiniDexed, plus a RefaceDxEditor bound to bridge.runtime(). The bridge owns the callback SysEx output, runtime, engine, MIDI adapter, audio adapter and file stores. Its callback forwards replies to the currently selected CMIDIDevice and cable.
 
-- CallbackSysExOutput for MIDI transmit.
-- RefaceDxRuntime for engine, MIDI, voice files and system settings.
-- RefaceDxEditor bound to that runtime.
-
-Construct the output bridge before the runtime. Initialize the runtime only after the SD filesystem is mounted and the voice directory has been created. Keep the runtime as an application-lifetime object; do not construct it on the audio callback stack.
+Initialize the bridge only after the SD filesystem is mounted and the voice directory has been created. Keep it as an application-lifetime object; do not construct it on the audio callback stack.
 
 The default voice directory is /reface/voice. It must exist before runtime initialization. The runtime creates default voice 0 and default system settings if their files do not exist and storage is writable.
 
 ## 2. Route MIDI input and SysEx replies
 
-CMIDIDevice::MIDIMessageHandler receives complete channel messages and complete SysEx messages after CMIDIKeyboard has assembled USB packets. Add an early RefaceDX-mode dispatch after MiniDexed's MIDI-thru forwarding and before the normal TG routing:
+CMIDIDevice::MIDIMessageHandler receives complete channel messages and complete SysEx messages after CMIDIKeyboard has assembled USB packets. Add an early RefaceDX-mode dispatch after MiniDexed's MIDI-thru forwarding and before normal TG routing:
 
-- For F0-prefixed messages, set the CallbackSysExOutput destination to the current CMIDIDevice and nCable, then pass the complete message to RefaceDxRuntime::feedMidiBytes.
-- For one-byte real-time messages, update the runtime clock and pass the byte to feedMidiByte.
-- For channel messages, pass status, data1 and data2 (zero for two-byte Program Change) to RefaceDxRuntime::onMidiMessage.
+- For F0-prefixed messages, call RefaceDxCircleBridge::onSysExBytes with the complete message, this device, nCable and current milliseconds.
+- For one-byte real-time messages, call onRealtimeByte.
+- For channel messages, call onMidiMessage with status, data1, data2 (zero for two-byte Program Change) and current milliseconds.
 - Return after dispatch so the same event is not also sent to the DX7 TGs.
 
-Use CallbackSysExOutput's callback to call the current device's Send(bytes, length, cable). CMIDIKeyboard::Send already queues USB MIDI output; CSerialMIDIDevice::Send supplies the DIN path. Do not write USB/DIN MIDI from the audio callback.
+The bridge callback calls the current device's Send(bytes, length, cable). CMIDIKeyboard::Send already queues USB MIDI output; CSerialMIDIDevice::Send supplies the DIN path. Do not write USB/DIN MIDI from the audio callback.
 
-Call RefaceDxRuntime::setClockMs with the platform monotonic millisecond counter before input dispatch and call pollActiveSensing from the regular application process loop. This enables the 350 ms Active Sensing recovery timer.
+Call RefaceDxCircleBridge::processMidiTimeouts from the regular application process loop with the monotonic millisecond counter. This enables the 350 ms Active Sensing recovery timer.
 
 ## 3. Replace the audio signal path
 
-MiniDexed's CMiniDexed::ProcessSound is the audio hook. In the mono build, use RefaceDxRuntime::renderMono. In the stereo/multi-core build, use renderStereo and bypass the MiniDexed TG mixer and shared reverb for the RefaceDX runtime path; the RDX engine already owns the two Reface DX effects slots.
+MiniDexed's CMiniDexed::ProcessSound is the audio hook. In the mono build, use RefaceDxCircleBridge::renderMono. In the stereo/multi-core build, use renderStereo and bypass the MiniDexed TG mixer and shared reverb for the RefaceDX runtime path; the RDX engine already owns the two Reface DX effects slots.
 
 The adapter produces interleaved float samples. Continue using MiniDexed's existing arm_float_to_q23 conversion and CSoundBaseDevice::Write path. Apply MiniDexed master volume as the adapter's masterGain argument. Preserve the existing PCM510x anti-mute last-sample guard.
 
 The default RDX block is 64 frames. Verify that the nFrames value chosen by the MiniDexed sound queue is a multiple of DMA_BUFFER_LEN. If the target build uses another block size, set DMA_BUFFER_LEN at compile time and rebuild/test the engine with that setting. The engine sample rate is also a compile-time setting; it must match the Circle sound device.
 
-Disable the normal Dexed TG initialization and MiniDexed shared reverb for this mode. Reface DX uses one eight-voice engine and its own effects chain. Do not leave the old TGs consuming CPU in the background.
+Disable normal Dexed TG initialization and MiniDexed shared reverb for this mode. Reface DX uses one eight-voice engine and its own effects chain. Do not leave old TGs consuming CPU in the background.
 
 ## 4. Bind the original display and buttons
 
@@ -54,7 +49,7 @@ RefaceDxEditor is a display-independent menu model. Bind its pages to the MiniDe
 - Effects: select FX1/FX2 and edit type and two parameters.
 - System: MIDI TX/RX channel, tune, transpose, tempo, contrast, sustain, auto power, speaker and MIDI Control Mode.
 
-Use parameter() to obtain the label/address/range, read() to display current values, and write() to apply edits. Program selection and save can call RefaceDxRuntime::selectProgram, saveCurrentProgram and saveSystemSettings.
+Use parameter() to obtain the label/address/range, read() to display current values, and write() to apply edits. Program selection and save can call bridge.runtime().selectProgram, saveCurrentProgram and saveSystemSettings.
 
 The original MiniDexed screen/button event loop still needs an actual menu implementation. The editor model does not draw the UI itself.
 
@@ -63,7 +58,7 @@ The original MiniDexed screen/button event loop still needs an actual menu imple
 Before enabling the mode by default:
 
 1. Build the Circle firmware for Raspberry Pi 4 with the actual sample rate and block size.
-2. Confirm the SD directory and read/write behavior on FAT.
+2. Confirm SD directory and read/write behavior on FAT.
 3. Verify USB MIDI and DIN MIDI receive/transmit, including same-cable SysEx replies.
 4. Verify note-on/off, sustain, pitch bend, program changes and Active Sensing.
 5. Compare Reface DX system and voice SysEx dumps with a physical instrument.
