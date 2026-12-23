@@ -37,10 +37,10 @@ int main() {
     assert(engine.noteOn(60, 100) == rdx::EngineStatus::Ok);
     platform::minidexed::RefaceDxAudioAdapter audio(engine);
 
-    float stereo[256] = {};
-    assert(audio.renderStereo(stereo, 128, 0.5f) == rdx::EngineStatus::Ok);
+    float stereo[384] = {};
+    assert(audio.renderStereo(stereo, 192, 0.5f) == rdx::EngineStatus::Ok);
     bool audible = false;
-    for (size_t i = 0; i < 256; ++i) {
+    for (size_t i = 0; i < 384; ++i) {
         assert(std::isfinite(stereo[i]));
         if (std::fabs(stereo[i]) > 1.0e-7f) audible = true;
     }
