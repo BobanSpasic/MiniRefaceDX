@@ -22,26 +22,24 @@ public:
     }
 
     bool load(reface_dx::SystemData& destination) const {
-        char path[160];
-        if (!makePath(path, sizeof(path))) return false;
-        FILE* file = std::fopen(path, "rb");
-        if (file == 0) return false;
-        uint8_t bytes[reface_dx::kSystemFileSize];
-        const size_t count = std::fread(bytes, 1, sizeof(bytes), file);
-        const int trailing = std::fgetc(file);
-        const bool ioError = std::ferror(file) != 0;
-        std::fclose(file);
-        if (count != sizeof(bytes) || trailing != EOF || ioError) return false;
+        char path[160], backup[168];
+        if (!makePath(path, sizeof(path)) ||
+            !makeBackupPath(path, backup, sizeof(backup))) return false;
         reface_dx::SystemData candidate;
-        if (reface_dx::decodeSystemFile(bytes, sizeof(bytes), candidate) !=
-            reface_dx::SystemFileStatus::Ok) return false;
+        if (!readSystemFile(path, candidate)) {
+            std::remove(path);
+            if (std::rename(backup, path) != 0 ||
+                !readSystemFile(path, candidate))
+                return false;
+        }
         destination = candidate;
         return true;
     }
 
     bool save(const reface_dx::SystemData& source) const {
-        char path[160], temporary[168];
-        if (!makePath(path, sizeof(path))) return false;
+        char path[160], temporary[168], backup[168];
+        if (!makePath(path, sizeof(path)) ||
+            !makeBackupPath(path, backup, sizeof(backup))) return false;
         const int n = std::snprintf(temporary, sizeof(temporary), "%s.tmp", path);
         if (n < 0 || static_cast<size_t>(n) >= sizeof(temporary)) return false;
         uint8_t bytes[reface_dx::kSystemFileSize];
@@ -57,17 +55,45 @@ public:
             std::remove(temporary);
             return false;
         }
-        if (std::rename(temporary, path) != 0) {
-            std::remove(path);
-            if (std::rename(temporary, path) != 0) {
+        std::remove(backup);
+        bool hadPrevious = false;
+        FILE* previous = std::fopen(path, "rb");
+        if (previous != 0) {
+            std::fclose(previous);
+            if (std::rename(path, backup) != 0) {
                 std::remove(temporary);
                 return false;
             }
+            hadPrevious = true;
         }
+        if (std::rename(temporary, path) != 0) {
+            if (hadPrevious) std::rename(backup, path);
+            std::remove(temporary);
+            return false;
+        }
+        if (hadPrevious) std::remove(backup);
         return true;
     }
 
 private:
+    static bool makeBackupPath(const char* path, char* output, size_t capacity) {
+        const int n = std::snprintf(output, capacity, "%s.bak", path);
+        return n >= 0 && static_cast<size_t>(n) < capacity;
+    }
+
+    static bool readSystemFile(const char* path, reface_dx::SystemData& destination) {
+        FILE* file = std::fopen(path, "rb");
+        if (file == 0) return false;
+        uint8_t bytes[reface_dx::kSystemFileSize];
+        const size_t count = std::fread(bytes, 1, sizeof(bytes), file);
+        const int trailing = std::fgetc(file);
+        const bool ioError = std::ferror(file) != 0;
+        std::fclose(file);
+        if (count != sizeof(bytes) || trailing != EOF || ioError) return false;
+        return reface_dx::decodeSystemFile(bytes, sizeof(bytes), destination) ==
+               reface_dx::SystemFileStatus::Ok;
+    }
+
     bool makePath(char* output, size_t capacity) const {
         if (output == 0 || capacity == 0) return false;
         const int n = std::snprintf(output, capacity, "%s/system.rdxs",
