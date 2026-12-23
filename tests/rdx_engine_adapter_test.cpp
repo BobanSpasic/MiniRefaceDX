@@ -9,6 +9,8 @@ using namespace minirefacedx;
 static RDX_Patch makeTestPatch() {
     RDX_Patch patch{};
     patch.common.transpose = 64;
+    patch.common.pbRange = 64;
+    for (size_t i = 0; i < 4; ++i) patch.common.pegLevel[i] = 64;
     patch.common.monoPoly = RDX_MODE_POLY;
     patch.common.algorithm = 0;
     patch.common.lfoWave = 0;
