@@ -129,6 +129,46 @@ public:
             ? MidiAdapterStatus::Ok : MidiAdapterStatus::StorageFailure;
     }
 
+    bool sendCurrentVoiceDump(uint8_t deviceNumber) {
+        VoiceData voice;
+        if (engine_.copyVoice(voice) != rdx::EngineStatus::Ok) return false;
+        VoiceSink sink(output_);
+        return emitVoiceDump(deviceNumber, voice, sink) == Status::Ok;
+    }
+
+    bool sendSystemDump(uint8_t deviceNumber) {
+        SystemData system;
+        if (!sysexHandler_.copySystemData(system)) return false;
+        uint8_t message[13 + kSystemDataSize];
+        size_t length = 0;
+        if (buildBulkDump(deviceNumber, kSystemCommonAddress, system.bytes,
+                kSystemDataSize, message, sizeof(message), length) != Status::Ok)
+            return false;
+        return output_.writeSysEx(message, length);
+    }
+
+    bool sendParameterChange(uint8_t deviceNumber, const Address& address,
+                             const uint8_t* data, size_t length) {
+        uint8_t message[128];
+        size_t messageLength = 0;
+        if (buildParameterChange(deviceNumber, address, data, length,
+                message, sizeof(message), messageLength) != Status::Ok)
+            return false;
+        return output_.writeSysEx(message, messageLength);
+    }
+
+    bool requestVoiceDump(uint8_t deviceNumber) {
+        return sendAddressRequest(deviceNumber, kVoiceBulkHeaderAddress, false);
+    }
+
+    bool requestSystemDump(uint8_t deviceNumber) {
+        return sendAddressRequest(deviceNumber, kSystemCommonAddress, false);
+    }
+
+    bool requestParameter(uint8_t deviceNumber, const Address& address) {
+        return sendAddressRequest(deviceNumber, address, true);
+    }
+
     SysExHandlerStatus lastSysExStatus() const { return lastSysExStatus_; }
     SysExSink::Error lastParserError() const { return lastParserError_; }
 
@@ -165,6 +205,28 @@ public:
     }
 
 private:
+    class VoiceSink : public VoiceDumpSink {
+    public:
+        explicit VoiceSink(SysExOutput& output) : output_(output) {}
+        bool writeSysEx(const uint8_t* bytes, size_t length) override {
+            return output_.writeSysEx(bytes, length);
+        }
+    private:
+        SysExOutput& output_;
+    };
+
+    bool sendAddressRequest(uint8_t deviceNumber, const Address& address,
+                            bool parameterRequest) {
+        uint8_t message[10];
+        size_t length = 0;
+        const Status status = parameterRequest
+            ? buildParameterRequest(deviceNumber, address, message,
+                                    sizeof(message), length)
+            : buildDumpRequest(deviceNumber, address, message,
+                               sizeof(message), length);
+        return status == Status::Ok && output_.writeSysEx(message, length);
+    }
+
     void markMidiActivity() {
         if (activeSensing_) lastActivityMs_ = currentTimeMs_;
     }
