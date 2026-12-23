@@ -39,6 +39,8 @@ Authored host test suites cover SysEx stream framing, Reface DX message
 builders, bulk-block checksum validation, seven-block voice serialization,
 out-of-order voice-block assembly, raw voice-to-engine patch conversion and
 an initial RDX engine compile/render smoke test. The engine smoke test is wired into CMake and GitHub Actions, but
-has not yet been confirmed to compile or pass. The new voice adapter test is
-also wired into CMake and CI but has not yet been confirmed to compile or pass. No hardware interoperability or
+has been confirmed by GitHub Actions on commit
+`595cfd51b4e3cad4b635252bdb0aa617d4abc449`: all six then-registered host tests
+passed. The subsequent engine-facade test is now registered but awaits its CI
+result. No hardware interoperability or
 Raspberry Pi 4 real-time measurements have been performed.
