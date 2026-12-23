@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
+#include "dx_engine_config.h"
 #include "RDX_Constants.h"
 
 // Fixed 128-frame stereo-linked lookahead limiter. Called once per DMA block.
@@ -22,7 +23,8 @@ public:
         float peak=0.0f;
         for(uint32_t b=0;b<3;++b) for(uint32_t i=0;i<n;++i) {
             const float al=std::fabs(delayL_[b][i]), ar=std::fabs(delayR_[b][i]);
-            if(al>peak)peak=al;if(ar>peak)peak=ar;
+            if(al>peak) peak=al;
+            if(ar>peak) peak=ar;
         }
         float target=peak>ceiling_?ceiling_/peak:1.0f;
         const uint32_t oldest=(write_+1u)%3u;
