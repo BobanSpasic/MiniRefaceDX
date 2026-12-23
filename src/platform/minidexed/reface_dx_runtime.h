@@ -63,6 +63,8 @@ public:
         return result;
     }
 
+    void setClockMs(uint32_t nowMs) { midi_.setClockMs(nowMs); }
+    bool pollActiveSensing(uint32_t nowMs) { return midi_.pollActiveSensing(nowMs); }
     void feedMidiByte(uint8_t byte) { midi_.feedMidiByte(byte); }
     void feedMidiBytes(const uint8_t* bytes, size_t length) {
         midi_.feedMidiBytes(bytes, length);
