@@ -52,6 +52,11 @@ these commands available on `PATH`:
 - `aarch64-none-elf-g++`
 - `aarch64-none-elf-ar`
 
+The CI build pins Arm GNU Toolchain **13.2.rel1**. The bundled Circle-Newlib
+snapshot is older; GCC 14.3 promotes missing long-double math declarations
+in its libm sources to errors. Use the same 13.2.rel1 toolchain for a
+reproducible local build.
+
 Then run:
 
 ```sh
