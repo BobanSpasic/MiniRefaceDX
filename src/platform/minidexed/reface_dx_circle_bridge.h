@@ -21,7 +21,7 @@ namespace minidexed {
 
 class RefaceDxCircleBridge {
 public:
-    static const uint32_t kQueueCapacity = 16;
+    static const uint32_t kQueueCapacity = 64;
     static const size_t kMaxPacketBytes = 130;
 
     explicit RefaceDxCircleBridge(SysExWriteCallback writeCallback,
