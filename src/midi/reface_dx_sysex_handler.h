@@ -43,11 +43,7 @@ class RefaceDxSysExHandler {
 public:
     explicit RefaceDxSysExHandler(rdx::RefaceDxEngine& engine)
         : engine_(engine), system_{}, systemLoaded_(false) {
-        system_.bytes[0x06] = 1;  // Local control on
-        system_.bytes[0x07] = 0x40; // Master transpose center
-        system_.bytes[0x0A] = 32; // Midrange LCD contrast
-        system_.bytes[0x0C] = 1;  // Auto power-off on
-        system_.bytes[0x0D] = 1;  // Speaker output on
+        makeDefaultSystemData(system_);
     }
 
     SysExHandlerStatus handle(const uint8_t* message, size_t length,
