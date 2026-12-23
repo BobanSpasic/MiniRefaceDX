@@ -40,10 +40,12 @@ public:
                         VoiceProgramStore* store = 0)
         : engine_(engine), output_(output), store_(store),
           sysexHandler_(engine), parser_(*this),
-          lastSysExStatus_(SysExHandlerStatus::Ignored),
+          lastSysExStatus_(SysExHandlerStatus::Ignored), receiveChannel_(0),
           lastParserError_(static_cast<SysExSink::Error>(-1)) {}
 
     void setReceiveChannel(uint8_t channel) {
+        if (channel > 15) return;
+        receiveChannel_ = channel;
         engine_.setReceiveChannel(channel);
     }
 
@@ -74,7 +76,8 @@ public:
                 return mapEngine(engine_.allNotesOff(channel));
             return mapEngine(engine_.controlChange(channel, data1, data2));
         case 0xC0:
-            return loadProgram(data1);
+            return channel == receiveChannel_ ? loadProgram(data1)
+                                              : MidiAdapterStatus::Ok;
         case 0xE0: {
             const int value14 = static_cast<int>(data1) |
                                 (static_cast<int>(data2) << 7);
@@ -150,6 +153,7 @@ private:
     RefaceDxSysExHandler sysexHandler_;
     SysExStreamParser<128> parser_;
     SysExHandlerStatus lastSysExStatus_;
+    uint8_t receiveChannel_;
     SysExSink::Error lastParserError_;
 };
 
