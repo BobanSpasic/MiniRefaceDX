@@ -33,11 +33,11 @@ inline Status emitVoiceBlock(uint8_t deviceNumber,
     const Status status = buildBulkDump(deviceNumber, address, data, dataLength,
                                         message, sizeof(message), messageLength);
     if (status != Status::Ok) return status;
-    return sink.writeSysEx(message, messageLength) ? Status::Ok : Status::UnsupportedMessage;
+    return sink.writeSysEx(message, messageLength) ? Status::Ok : Status::SinkFailure;
 }
 
 /*
- * Emit a complete voice as six consecutive Yamaha bulk blocks:
+ * Emit a complete voice as seven consecutive Yamaha bulk blocks:
  * header, voice common, operator 1, operator 2, operator 3, operator 4, footer.
  * The header/footer are distinct blocks; the six messages are not concatenated
  * into one SysEx packet. A transport adapter decides how to schedule writes.
