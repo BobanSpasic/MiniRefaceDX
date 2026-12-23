@@ -87,34 +87,50 @@ private:
 	inline float __attribute__((always_inline)) RAM_HOT(linearScale)(float x) { return   x; }
 	inline float __attribute__((always_inline)) RAM_HOT(expScale)(float x) { return   (1.0f - expf(-4.0f * x)); }
 
-    inline float __attribute__((always_inline)) RAM_HOT(calcScalingFactor)(uint8_t note, int8_t lDepth, RDX_ScaleCurve lCurve, int8_t rDepth, RDX_ScaleCurve rCurve) {
-        constexpr int BP = 60;
-        constexpr float LEFT_RANGE  = (float)BP;
-        constexpr float RIGHT_RANGE = (float)(127-BP);
-        const float MAX_ATTENUATION_K = 8.0f;
-        const float MAX_BOOST_K = 8.0f;
-        float factor = 1.0f; float normK = 1.0f; float distance = 0.0f;
-        if (note > BP) {
-            distance = note - BP; normK = distance / 127.0f / LEFT_RANGE;
-            switch (rCurve) {
-                case RDX_SCALE_NEG_LIN: factor = 1.0f / (1.0f + (float)rDepth * normK * MAX_ATTENUATION_K); break;
-                case RDX_SCALE_NEG_EXP: factor = 1.0f / (1.0f + AEG_LEVEL[rDepth] * normK * MAX_ATTENUATION_K); break;
-                case RDX_SCALE_POS_EXP: factor = 1.0f + AEG_LEVEL[rDepth] * normK * MAX_BOOST_K; break;
-                case RDX_SCALE_POS_LIN: factor = 1.0f + (float)rDepth * normK * MAX_BOOST_K; break;
-                default: return 1.0f;
-            }
-        } else if (note < BP) {
-            distance = BP - note; normK = distance / 127.0f / RIGHT_RANGE;
-            switch (lCurve) {
-                case RDX_SCALE_NEG_LIN: factor = 1.0f / (1.0f + (float)lDepth * normK * MAX_ATTENUATION_K); break;
-                case RDX_SCALE_NEG_EXP: factor = 1.0f / (1.0f + AEG_LEVEL[lDepth] * normK * MAX_ATTENUATION_K); break;
-                case RDX_SCALE_POS_EXP: factor = 1.0f + AEG_LEVEL[lDepth] * normK * MAX_BOOST_K; break;
-                case RDX_SCALE_POS_LIN: factor = 1.0f + (float)lDepth * normK * MAX_BOOST_K; break;
-                default: return 1.0f;
-            }
+    inline float __attribute__((always_inline)) RAM_HOT(calcScalingFactor)(
+        uint8_t note, uint8_t lDepth, RDX_ScaleCurve lCurve,
+        uint8_t rDepth, RDX_ScaleCurve rCurve) {
+        constexpr uint8_t BREAKPOINT = 60;
+        constexpr float INV_LEFT_RANGE = 1.0f / 60.0f;
+        constexpr float INV_RIGHT_RANGE = 1.0f / 67.0f;
+        constexpr float MAX_LEVEL_SHIFT = 63.0f;
+        constexpr float CURVE_EXPONENT = 1.0f;
+
+        uint8_t depth = 0;
+        RDX_ScaleCurve curve = RDX_SCALE_NEG_LIN;
+        float distance = 0.0f;
+        if (note < BREAKPOINT) {
+            depth = lDepth;
+            curve = lCurve;
+            distance = (float)(BREAKPOINT - note) * INV_LEFT_RANGE;
+        } else if (note > BREAKPOINT) {
+            depth = rDepth;
+            curve = rCurve;
+            distance = (float)(note - BREAKPOINT) * INV_RIGHT_RANGE;
+        } else {
+            return 1.0f;
         }
-        return fclamp(factor, 0.f, 2.f);
+        if (depth == 0) return 1.0f;
+
+        const bool exponential = curve == RDX_SCALE_NEG_EXP || curve == RDX_SCALE_POS_EXP;
+        const bool negative = curve == RDX_SCALE_NEG_LIN || curve == RDX_SCALE_NEG_EXP;
+        float curvePosition = distance;
+        if (exponential)
+            curvePosition += CURVE_EXPONENT * (distance * distance - distance);
+
+        float levelShift = ((float)depth / 127.0f) * curvePosition * MAX_LEVEL_SHIFT;
+        if (negative) levelShift = -levelShift;
+        const float shiftedLevel = 127.0f + levelShift;
+
+        // Use the same extended gain curve as the envelope path. The 63-level
+        // bound keeps the lookup within the 192-entry table (64..190).
+        const int index = (int)shiftedLevel;
+        const float fraction = shiftedLevel - (float)index;
+        const float gain = levelLUT.forward[index] +
+            fraction * (levelLUT.forward[index + 1] - levelLUT.forward[index]);
+        return fclamp(gain / levelLUT.forward[127], 0.0f, 2.0f);
     }
+
 
     inline float __attribute__((always_inline)) RAM_HOT(velocityGain)(uint8_t vel, uint8_t sens, float max_out = 1.1f) {
         float normSens = sens / 127.0f;
