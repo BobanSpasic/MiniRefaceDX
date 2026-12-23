@@ -8,6 +8,9 @@ using namespace minirefacedx;
 
 static RDX_Patch makeTestPatch() {
     RDX_Patch patch{};
+    const char name[10] = {'H','O','S','T','T','E','S','T',' ',' '};
+    for (size_t i = 0; i < 10; ++i)
+        patch.common.voiceName[i] = static_cast<uint8_t>(name[i]);
     patch.common.transpose = 64;
     patch.common.pbRange = 64;
     for (size_t i = 0; i < 4; ++i) patch.common.pegLevel[i] = 64;
