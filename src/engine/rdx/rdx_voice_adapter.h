@@ -45,7 +45,7 @@ inline VoiceAdapterStatus decodeVoiceData(const reface_dx::VoiceData& source,
     if (!isSevenBitBlock(source.common, sizeof(source.common)))
         return VoiceAdapterStatus::InvalidSevenBitData;
     for (size_t op = 0; op < 4; ++op)
-        if (!isSevenBitBlock(source.operators[op], sizeof(source.operators[op]))
+        if (!isSevenBitBlock(source.operators[op], sizeof(source.operators[op])))
             return VoiceAdapterStatus::InvalidSevenBitData;
 
     RDX_Patch candidate{};
