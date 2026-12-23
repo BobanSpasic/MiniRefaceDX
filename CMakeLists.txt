@@ -38,6 +38,8 @@ minirefacedx_test(reface_dx_midi_adapter_test
     tests/reface_dx_midi_adapter_test.cpp reface_dx_midi_adapter)
 minirefacedx_test(reface_dx_voice_assembler_test
     tests/reface_dx_voice_assembler_test.cpp reface_dx_voice_assembler)
+minirefacedx_test(rdx_envelope_release_test
+    tests/rdx_envelope_release_test.cpp rdx_envelope_release)
 minirefacedx_test(rdx_voice_steal_attack_test
     tests/rdx_voice_steal_attack_test.cpp rdx_voice_steal_attack)
 minirefacedx_test(rdx_lfo_continuity_test
