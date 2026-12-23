@@ -7,7 +7,7 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 ## Implemented portable runtime
 
 - Imported GPLv3 RDX four-operator synthesis core and all twelve algorithm paths.
-- Two-slot effects host: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb; FM1-RDX DC filtering and provisional post-effect level compensation are integrated.
+- Two-slot effects host: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb; FM1-RDX DC filtering, provisional post-effect level compensation and a stereo-linked lookahead output limiter are integrated.
 - Reface DX voice and system-common data models, parameter address mapping and Yamaha range validation.
 - Yamaha SysEx identity, system-common dump, voice bulk dump, parameter change/request and dump request/reply handling.
 - Explicit outgoing voice/system dump, parameter change and request APIs; concatenated Yamaha .syx import/export for multiple voices and system data.
