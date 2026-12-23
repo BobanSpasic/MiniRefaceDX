@@ -40,6 +40,7 @@ The imported RDX engine and effects originate from [PicoFaceDX](https://github.c
 
 - [Porting plan](docs/PORTING_PLAN.md)
 - [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
+- [Circle integration hooks](docs/MINIDEXED_CIRCLE_HOOKS.md)
 - [Reface DX SysEx protocol reference](docs/REFACE_DX_SYSEX.md)
 - [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan and status](docs/VALIDATION.md)
