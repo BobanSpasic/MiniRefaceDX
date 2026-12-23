@@ -29,7 +29,7 @@
 #include "fx_reverb.h"
 
 #define FX_SLOTS 2
-#define FX_SCRATCH_FLOATS 24576  // FxReverb needs 24276 floats (2ch x (4 combs+2 allpasses)); rounded up for margin
+#define FX_SCRATCH_FLOATS 32768  // covers the upstream reverb scratch footprint at 44.1/48 kHz
 
 // Effect type enum -- matches the real reface DX Common-block Effect Type
 // byte values (0-7) exactly, confirmed against the official Yamaha Data List.
