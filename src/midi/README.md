@@ -8,7 +8,7 @@
 - reface_dx_system.h: 32-byte system-common data, parameter sizes, value ranges and validation.
 - reface_dx_voice_assembler.h: fixed-storage, out-of-order five-data-block voice assembler; optional header/footer.
 - reface_dx_sysex_handler.h: identity reply, system-common bulk receive/transmit, parameter change/request, voice bulk receive, dump request and seven-block response.
-- reface_dx_midi_adapter.h: MIDI note, CC, pitch bend, channel-mode and program-change dispatch; MIDI Control Mode gating, omni receive and Active Sensing timeout recovery.
+- reface_dx_midi_adapter.h: MIDI note, CC, pitch bend, channel-mode and program-change dispatch; MIDI Control Mode gating, omni receive, Active Sensing timeout recovery and explicit outgoing SysEx operations.
 - MIDI parser and SysEx helpers use bounded buffers and no heap allocation in the byte-stream path.
 
 ## Program and system storage
