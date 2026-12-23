@@ -6,18 +6,7 @@ MiniRefaceDX supplies the portable runtime, editor model, bounded MIDI callback 
 
 ## 1. Add long-lived objects to CMiniDexed
 
-Include:
-
-- src/platform/minidexed/reface_dx_circle_bridge.h
-- src/platform/minidexed/reface_dx_sysex_tx_queue.h
-- src/ui/reface_dx_editor.h
-
-Add application-lifetime members:
-
-- RefaceDxSysExTxQueue for deferred MIDI output.
-- RefaceDxQueuedSysExDestination for the current output device.
-- RefaceDxCircleBridge, constructed with enqueueRefaceDxSysEx and the voice directory.
-- RefaceDxEditor bound to bridge.runtime().
+Include the Circle bridge, SysEx transmit queue and editor headers. Add application-lifetime members for RefaceDxSysExTxQueue, a stable RefaceDxQueuedSysExDestination per MIDI device, RefaceDxCircleBridge constructed with enqueueRefaceDxSysEx, and RefaceDxEditor bound to bridge.runtime().
 
 Initialize the bridge only after the SD filesystem is mounted and the voice directory has been created. Keep these objects alive for the whole application; do not construct them on the audio callback stack.
 
@@ -25,9 +14,10 @@ The default voice directory is /reface/voice. It must exist before runtime initi
 
 ## 2. Keep MIDI callbacks bounded
 
-CMIDIDevice::MIDIMessageHandler receives complete channel messages and complete SysEx messages after CMIDIKeyboard has assembled USB packets. Add an early RefaceDX-mode dispatch after MiniDexed's MIDI-thru forwarding and before normal TG routing:
+CMIDIDevice::MIDIMessageHandler receives complete channel messages and complete SysEx messages after CMIDIKeyboard has assembled USB packets. Add an early RefaceDX-mode dispatch after MIDI-thru forwarding and before normal TG routing:
 
-- For F0-prefixed messages, set the queued destination's device pointer to this CMIDIDevice, then call bridge.onSysExBytes with the complete message, the destination object, nCable and current milliseconds.
+- For F0-prefixed messages, set the queued destination's device pointer to this CMIDIDevice, then call bridge.onSysExBytes with the complete message, the stable destination object, nCable and current milliseconds.
+- For fragmented serial SysEx, call bridge.onMidiStreamBytes for each ordered fragment.
 - For one-byte real-time messages, call bridge.onRealtimeByte.
 - For channel messages, call bridge.onMidiMessage with status, data1, data2 (zero for two-byte Program Change) and current milliseconds.
 - Return after dispatch so the same event is not also sent to the DX7 TGs.
@@ -36,7 +26,7 @@ These callback methods only copy bounded packets into a fixed-size ring queue. T
 
 ## 3. Process queued MIDI outside the audio callback
 
-Call bridge.processPendingMidi(nowMs) from the regular MiniDexed main Process loop. It drains the input queue, performs program file reads and SysEx assembly, and queues any replies. The engine facade serializes short patch/control updates against audio rendering with a state lock. Do not call runtime engine methods directly from USB/serial interrupt callbacks.
+Call bridge.processPendingMidi(nowMs) from the regular MiniDexed main Process loop. It drains the input queue, performs program file reads and SysEx assembly, and queues any replies. The engine facade serializes short patch/control updates against audio rendering with a state lock. Do not call engine methods directly from USB/serial interrupt callbacks.
 
 Drain RefaceDxSysExTxQueue from the MIDI transmit task:
 
@@ -45,7 +35,7 @@ Drain RefaceDxSysExTxQueue from the MIDI transmit task:
 3. Call device->Send(buffer, length, cable).
 4. Check droppedMessages() for queue overflow.
 
-This keeps USB/DIN writes out of the audio path. A seven-message voice dump fits in the queue without allocating memory in the MIDI callback.
+This keeps USB/DIN writes out of the audio path. A seven-message voice dump fits in the queue without allocating memory in the MIDI callback. Keep one stable destination record per active MIDI device; do not reuse or mutate a record while queued packets still refer to it.
 
 ## 4. Replace the audio signal path
 
@@ -59,27 +49,12 @@ Disable normal Dexed TG initialization and MiniDexed shared reverb for this mode
 
 ## 5. Bind the original display and buttons
 
-RefaceDxEditor is a display-independent menu model. Bind its pages to the MiniDexed UI:
-
-- Voice Common: name, transpose, part mode, portamento, pitch bend, algorithm, LFO and pitch envelope.
-- Operator: select OP1–OP4 and edit envelopes, scaling, sensitivity, output, feedback and frequency.
-- Effects: select FX1/FX2 and edit type and two parameters.
-- System: MIDI TX/RX channel, tune, transpose, tempo, contrast, sustain, auto power, speaker and MIDI Control Mode.
-
-Use parameter() to obtain the label/address/range, read() to display current values, and write() to apply edits. Program selection and save can call bridge.runtime().selectProgram, saveCurrentProgram and saveSystemSettings.
+RefaceDxEditor is a display-independent menu model. Bind its pages to the MiniDexed UI: Voice Common/name, Operator 1–4, Effects 1–2 and System. Use parameter() for labels/addresses/ranges, read() to display values, and write() to apply edits. Program selection and save can call bridge.runtime().selectProgram, saveCurrentProgram and saveSystemSettings.
 
 The original MiniDexed screen/button event loop still needs an actual menu implementation. The editor model does not draw the UI itself.
 
 ## 6. Build and hardware gates
 
-Before enabling the mode by default:
-
-1. Build the Circle firmware for Raspberry Pi 4 with the actual sample rate and block size.
-2. Confirm SD directory and read/write behavior on FAT.
-3. Verify USB MIDI and DIN MIDI receive/transmit, including same-device/cable SysEx replies.
-4. Verify note-on/off, sustain, pitch bend, program changes and Active Sensing.
-5. Compare Reface DX system and voice SysEx dumps with a physical instrument.
-6. Measure worst-case render time with eight voices and both effects slots active; verify no audio underruns.
-7. Test power-cycle persistence of all 32 programs and system settings.
+Build Circle firmware for Raspberry Pi 4 with the actual sample rate and block size; confirm SD read/write behavior; verify USB/DIN MIDI and same-device/cable SysEx; test note, sustain, pitch bend, program changes and Active Sensing; compare SysEx with a physical Reface DX; measure worst-case render time with eight voices and both effects slots; and test power-cycle persistence of all 32 programs and system settings.
 
 The host CI suite does not cover Circle APIs, DMA scheduling, Pi 4 timing, the actual MiniDexed display, or physical Reface DX interoperability. Those steps must be completed on hardware before calling the product finished.
