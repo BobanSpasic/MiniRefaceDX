@@ -79,7 +79,7 @@ inline Status buildParameterChange(uint8_t deviceNumber,
     for (size_t i = 0; i < dataLength; ++i)
         if (!isSevenBit(data[i])) return Status::InvalidData;
 
-    const size_t required = 9 + dataLength;
+    const size_t required = 10 + dataLength;
     if (outputCapacity < required) return Status::BufferTooSmall;
 
     size_t p = 0;
@@ -106,22 +106,38 @@ inline Status buildParameterRequest(uint8_t deviceNumber,
     if (deviceNumber > 15) return Status::InvalidDeviceNumber;
     if (!isValidAddress(address)) return Status::InvalidAddress;
     if (output == 0) return Status::InvalidArgument;
-    if (outputCapacity < 9) return Status::BufferTooSmall;
+    if (outputCapacity < 10) return Status::BufferTooSmall;
 
-    const uint8_t message[9] = {
+    const uint8_t message[10] = {
         kSysExStart, kYamahaManufacturerId,
         static_cast<uint8_t>(0x30u | deviceNumber),
         kGroupHigh, kGroupLow, kModelId,
-        address.high, address.mid, address.low
+        address.high, address.mid, address.low, kSysExEnd
     };
     for (size_t i = 0; i < sizeof(message); ++i) output[i] = message[i];
-    output[9 - 1] = kSysExEnd;
-    // The address occupies bytes 6..8 in a parameter request, followed by F7.
-    // A parameter request is therefore 10 bytes total.
-    output[8] = address.low;
-    output[9] = kSysExEnd;
-    outputLength = 10;
-    return outputCapacity < outputLength ? Status::BufferTooSmall : Status::Ok;
+    outputLength = sizeof(message);
+    return Status::Ok;
+}
+
+inline Status buildDumpRequest(uint8_t deviceNumber,
+                               const Address& address,
+                               uint8_t* output, size_t outputCapacity,
+                               size_t& outputLength) {
+    outputLength = 0;
+    if (deviceNumber > 15) return Status::InvalidDeviceNumber;
+    if (!isValidAddress(address)) return Status::InvalidAddress;
+    if (output == 0) return Status::InvalidArgument;
+    if (outputCapacity < 10) return Status::BufferTooSmall;
+
+    const uint8_t message[10] = {
+        kSysExStart, kYamahaManufacturerId,
+        static_cast<uint8_t>(0x20u | deviceNumber),
+        kGroupHigh, kGroupLow, kModelId,
+        address.high, address.mid, address.low, kSysExEnd
+    };
+    for (size_t i = 0; i < sizeof(message); ++i) output[i] = message[i];
+    outputLength = sizeof(message);
+    return Status::Ok;
 }
 
 /*
@@ -145,7 +161,7 @@ inline Status buildBulkDump(uint8_t deviceNumber,
 
     const size_t byteCount = 4 + dataLength;
     if (byteCount > 0x3FFFu) return Status::InvalidArgument;
-    const size_t required = 11 + dataLength;
+    const size_t required = 13 + dataLength;
     if (outputCapacity < required) return Status::BufferTooSmall;
 
     size_t p = 0;
@@ -183,7 +199,7 @@ inline MessageKind classify(const uint8_t* message, size_t length) {
 }
 
 inline Status validateBulkDump(const uint8_t* message, size_t length) {
-    if (message == 0 || length < 12) return Status::InvalidMessage;
+    if (message == 0 || length < 13) return Status::InvalidMessage;
     if (classify(message, length) != MessageKind::BulkDump ||
         message[length - 1] != kSysExEnd)
         return Status::InvalidMessage;
