@@ -147,6 +147,9 @@ int main() {
     midi.feedMidiBytes(malformed, sizeof(malformed));
     assert(midi.lastParserError() == SysExSink::UnexpectedStatus);
 
+    midi.feedMidiBytes(0, 1);
+    assert(midi.lastParserError() == SysExSink::UnexpectedStatus);
+
     midi.setClockMs(1000);
     midi.feedMidiByte(0xFE); // Yamaha Active Sensing
     assert(midi.activeSensingEnabled());
