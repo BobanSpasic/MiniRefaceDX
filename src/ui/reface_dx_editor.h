@@ -38,6 +38,25 @@ public:
     uint8_t effectSlot() const { return effectSlot_; }
     size_t selectedIndex() const { return selectedIndex_; }
 
+    const char* pageName() const {
+        static const char* names[4] = {
+            "VOICE COMMON", "OPERATOR", "EFFECTS", "SYSTEM"
+        };
+        const uint8_t index = static_cast<uint8_t>(page_);
+        return index < 4 ? names[index] : "UNKNOWN";
+    }
+
+    void nextParameter() {
+        if (parameterCount() != 0)
+            selectedIndex_ = (selectedIndex_ + 1) % parameterCount();
+    }
+
+    void previousParameter() {
+        const size_t count = parameterCount();
+        if (count != 0)
+            selectedIndex_ = (selectedIndex_ + count - 1) % count;
+    }
+
     void setPage(RefaceDxMenuPage page) {
         page_ = page;
         selectedIndex_ = 0;
