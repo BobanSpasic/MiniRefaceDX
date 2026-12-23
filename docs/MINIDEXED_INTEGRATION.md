@@ -28,25 +28,24 @@ as a pinned submodule. Its nested Circle and Circle-Newlib gitlinks are
 initialized by `scripts/init-circle-submodules.sh`; optional mbedTLS is not
 needed for the initial firmware.
 
-A first `platform/circle` smoke application and Pi 4 build script are present.
-The smoke app mounts the SD card through `CStdlibAppStdio`, initializes the
-portable runtime, sends a test note, renders one stereo block and checks that
-the output is finite. This validates the Circle/Newlib build integration when
-the cross-toolchain is available, but it does not yet connect physical audio
-or MIDI.
+A standalone `platform/circle` application and Pi 4 build script are present.
+It mounts the SD card through `CStdlibAppStdio`, initializes the portable
+runtime, renders audio in the main application loop into Circle's PWM sound
+queue, receives class-compliant USB MIDI packets, and drains queued Yamaha
+SysEx replies through the originating USB MIDI device. It deliberately keeps
+synthesis out of the DMA interrupt. This is a separate Circle application,
+not yet a patch to CMiniDexed's original display/menu application.
 
 ## Circle work still outstanding
 
-1. Add RefaceDxRuntime to CMiniDexed lifetime, with static/member storage.
-2. In ProcessSound, replace the Dexed tone-generator/reverb signal path with adapter output, then retain MiniDexed's PCM conversion and sound-device write. Verify the configured sample rate and DMA_BUFFER_LEN.
-3. Route MIDI note, CC, pitch bend, program change and SysEx events from the existing CMIDIDevice callback into RefaceDxRuntime.
-4. Queue SysEx responses for the MIDI transmit task; do not perform USB/DIN writes in audio context.
-5. Create the voice/system directory on the SD card and connect the file store.
-6. Bind RefaceDxEditor pages to the original display, buttons and encoder.
-7. Replace the smoke-only kernel with the full Pi 4 application, boot it on hardware and measure worst-case render time with eight voices and both effects slots.
+1. Port the working standalone Circle audio/MIDI path into the original CMiniDexed lifecycle if retaining its exact UI/configuration infrastructure remains the preferred integration route.
+2. Add DIN UART MIDI input/output and support multiple USB MIDI devices/cables.
+3. Bind RefaceDxEditor pages to the original MiniDexed display, buttons and encoder.
+4. Add graceful shutdown/recovery and storage diagnostics for the Circle application.
+5. Cross-build with the documented AArch64 toolchain, boot on Pi 4 and measure worst-case render time with eight voices and both effects slots.
 
-The repository now contains a Circle smoke firmware target, but not the final
-Circle synthesizer application. No successful Pi 4 cross-build or hardware
-boot has yet been recorded. Actual audio DMA, MIDI device callback glue,
-SysEx transmit routing and MiniDexed screen/button integration remain
-outstanding.
+The repository now contains a Circle application that connects PWM audio,
+USB MIDI and queued SysEx transmission, but no successful Pi 4 cross-build or
+hardware boot has yet been recorded. DIN MIDI, the original MiniDexed screen/
+button integration, real-time performance measurements and physical Reface DX
+interoperability remain outstanding.
