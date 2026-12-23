@@ -34,6 +34,7 @@ public:
 
     void onSysExBytes(const uint8_t* bytes, size_t length, void* device,
                       unsigned cable, uint32_t nowMs) {
+        if (bytes == 0 && length != 0) return;
         output_.setDestination(device, cable);
         runtime_.setClockMs(nowMs);
         runtime_.feedMidiBytes(bytes, length);
