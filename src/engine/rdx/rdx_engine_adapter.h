@@ -96,7 +96,7 @@ public:
     EngineStatus noteOff(uint8_t channel, uint8_t note) {
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15 || note > 127) return EngineStatus::InvalidArgument;
-        if (channel != receiveChannel_) return EngineStatus::Ok;
+        if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
         synth_.noteOff(note);
         return EngineStatus::Ok;
     }
@@ -109,7 +109,7 @@ public:
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15 || signedValue < -8192 || signedValue > 8191)
             return EngineStatus::InvalidArgument;
-        if (channel != receiveChannel_) return EngineStatus::Ok;
+        if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
         synth_.updatePB(channel, signedValue);
         return EngineStatus::Ok;
     }
@@ -117,7 +117,7 @@ public:
     EngineStatus allSoundOff(uint8_t channel) {
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15) return EngineStatus::InvalidArgument;
-        if (channel != receiveChannel_) return EngineStatus::Ok;
+        if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
         synth_.processCC(channel, 120, 0);
         return EngineStatus::Ok;
     }
@@ -125,7 +125,7 @@ public:
     EngineStatus allNotesOff(uint8_t channel) {
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15) return EngineStatus::InvalidArgument;
-        if (channel != receiveChannel_) return EngineStatus::Ok;
+        if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
         synth_.processCC(channel, 123, 0);
         return EngineStatus::Ok;
     }
@@ -133,7 +133,7 @@ public:
     EngineStatus resetAllControllers(uint8_t channel) {
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15) return EngineStatus::InvalidArgument;
-        if (channel != receiveChannel_) return EngineStatus::Ok;
+        if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
         synth_.updatePB(channel, 0);
         synth_.processCC(channel, 1, 0);
         synth_.processCC(channel, 11, 127);
@@ -146,7 +146,7 @@ public:
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15 || controller > 127 || value > 127)
             return EngineStatus::InvalidArgument;
-        if (channel != receiveChannel_) return EngineStatus::Ok;
+        if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
         synth_.processCC(channel, controller, value);
         return EngineStatus::Ok;
     }
