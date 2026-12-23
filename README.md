@@ -70,7 +70,7 @@ implemented.
 - [Porting plan](docs/PORTING_PLAN.md)
 - [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
 - [Reface DX SysEx protocol reference](docs/REFACE_DX_SYSEX.md)
-- [Third-party notices and licensing gate](docs/THIRD_PARTY_NOTICES.md)
+- [Third-party notices and licensing](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan](docs/VALIDATION.md)
 
 ## Host tests
