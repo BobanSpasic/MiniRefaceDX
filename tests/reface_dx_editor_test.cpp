@@ -24,7 +24,7 @@ int main() {
     RefaceDxEditor editor(runtime);
 
     assert(editor.page() == RefaceDxMenuPage::VoiceCommon);
-    assert(editor.parameterCount() == 17);
+    assert(editor.parameterCount() == 18);
     RefaceDxParameter parameter{};
     assert(editor.parameter(4, parameter));
     assert(parameter.address.low == 0x10 && parameter.maximum == 11);
@@ -34,6 +34,12 @@ int main() {
     size_t length = 0;
     assert(editor.read(4, value, sizeof(value), length));
     assert(length == 1 && value[0] == 7);
+    const uint8_t name[10] = {'E','D','I','T','O','R',' ','T','E','S'};
+    assert(editor.write(17, name, sizeof(name)));
+    assert(editor.read(17, value, sizeof(value), length) == false);
+    uint8_t nameRead[10] = {};
+    assert(editor.read(17, nameRead, sizeof(nameRead), length));
+    assert(length == 10 && nameRead[0] == 'E' && nameRead[9] == 'S');
 
     editor.setPage(RefaceDxMenuPage::Operator);
     editor.setOperatorIndex(2);
