@@ -12,6 +12,7 @@
 #include "../voice/reface_dx_voice.h"
 #include "../voice/reface_dx_voice_assembler.h"
 #include "../voice/reface_dx_parameters.h"
+#include "../voice/reface_dx_system.h"
 #include "../engine/rdx/rdx_engine_adapter.h"
 
 namespace minirefacedx {
@@ -27,7 +28,8 @@ enum class SysExHandlerStatus {
     UnsupportedRequest,
     EngineNotReady,
     OutputFailure,
-    IdentityReplySent
+    IdentityReplySent,
+    SystemDataLoaded
 };
 
 class SysExOutput {
@@ -39,7 +41,7 @@ public:
 class RefaceDxSysExHandler {
 public:
     explicit RefaceDxSysExHandler(rdx::RefaceDxEngine& engine)
-        : engine_(engine) {}
+        : engine_(engine), system_{}, systemLoaded_(false) {}
 
     SysExHandlerStatus handle(const uint8_t* message, size_t length,
                               SysExOutput& output) {
@@ -58,6 +60,16 @@ public:
             ParameterChangeView change;
             if (decodeParameterChange(message, length, change) != Status::Ok)
                 return SysExHandlerStatus::InvalidMessage;
+            if (change.address.high == 0x00 && change.address.mid == 0x00) {
+                if (applySystemParameterChange(system_, change.address,
+                                               change.data, change.dataLength)
+                        != SystemParameterStatus::Ok)
+                    return SysExHandlerStatus::InvalidMessage;
+                systemLoaded_ = true;
+                if (change.address.low == 0x01)
+                    engine_.setReceiveChannel(system_.bytes[0x01]);
+                return SysExHandlerStatus::ParameterApplied;
+            }
             const rdx::EngineStatus result = engine_.applyParameterChange(
                 change.address, change.data, change.dataLength);
             if (result == rdx::EngineStatus::NotReady)
@@ -68,6 +80,24 @@ public:
         }
 
         if (kind == MessageKind::BulkDump) {
+            if (length >= 13 && message[8] == kSystemCommonAddress.high &&
+                message[9] == kSystemCommonAddress.mid &&
+                message[10] == kSystemCommonAddress.low) {
+                if (validateBulkDump(message, length) != Status::Ok)
+                    return SysExHandlerStatus::InvalidMessage;
+                const size_t count =
+                    (static_cast<size_t>(message[5]) << 7) | message[6];
+                if (count != 4 + kSystemDataSize)
+                    return SysExHandlerStatus::InvalidMessage;
+                SystemData candidate{};
+                std::memcpy(candidate.bytes, message + 11, kSystemDataSize);
+                if (!validateSystemData(candidate))
+                    return SysExHandlerStatus::InvalidMessage;
+                system_ = candidate;
+                systemLoaded_ = true;
+                engine_.setReceiveChannel(system_.bytes[0x01]);
+                return SysExHandlerStatus::SystemDataLoaded;
+            }
             const VoiceAssemblyStatus result = assembler_.accept(message, length);
             if (result == VoiceAssemblyStatus::InvalidMessage ||
                 result == VoiceAssemblyStatus::UnsupportedBlock ||
@@ -89,6 +119,18 @@ public:
             Address address = {0, 0, 0};
             if (decodeAddressRequest(message, length, kind, device, address) != Status::Ok)
                 return SysExHandlerStatus::InvalidMessage;
+            if (sameAddress(address, kSystemCommonAddress)) {
+                if (!systemLoaded_) return SysExHandlerStatus::EngineNotReady;
+                uint8_t response[13 + kSystemDataSize];
+                size_t responseLength = 0;
+                const Status status = buildBulkDump(
+                    device, kSystemCommonAddress, system_.bytes,
+                    kSystemDataSize, response, sizeof(response), responseLength);
+                if (status != Status::Ok) return SysExHandlerStatus::InvalidMessage;
+                return output.writeSysEx(response, responseLength)
+                    ? SysExHandlerStatus::ResponseSent
+                    : SysExHandlerStatus::OutputFailure;
+            }
             if (!sameAddress(address, kVoiceBulkHeaderAddress))
                 return SysExHandlerStatus::UnsupportedRequest;
             VoiceData voice;
@@ -105,16 +147,28 @@ public:
             Address address = {0, 0, 0};
             if (decodeAddressRequest(message, length, kind, device, address) != Status::Ok)
                 return SysExHandlerStatus::InvalidMessage;
-            VoiceData voice;
-            if (engine_.copyVoice(voice) != rdx::EngineStatus::Ok)
-                return SysExHandlerStatus::EngineNotReady;
-            uint8_t value = 0;
-            if (!readVoiceParameter(voice, address, value))
-                return SysExHandlerStatus::UnsupportedRequest;
-            uint8_t response[16];
+            const uint8_t* responseData = 0;
+            size_t responseDataLength = 0;
+            uint8_t singleValue = 0;
+            if (address.high == 0x00 && address.mid == 0x00) {
+                if (!systemLoaded_) return SysExHandlerStatus::EngineNotReady;
+                if (!readSystemParameter(system_, address, responseData,
+                                         responseDataLength))
+                    return SysExHandlerStatus::UnsupportedRequest;
+            } else {
+                VoiceData voice;
+                if (engine_.copyVoice(voice) != rdx::EngineStatus::Ok)
+                    return SysExHandlerStatus::EngineNotReady;
+                if (!readVoiceParameter(voice, address, singleValue))
+                    return SysExHandlerStatus::UnsupportedRequest;
+                responseData = &singleValue;
+                responseDataLength = 1;
+            }
+            uint8_t response[32];
             size_t responseLength = 0;
             const Status status = buildParameterChange(
-                device, address, &value, 1, response, sizeof(response), responseLength);
+                device, address, responseData, responseDataLength,
+                response, sizeof(response), responseLength);
             if (status != Status::Ok)
                 return SysExHandlerStatus::InvalidMessage;
             return output.writeSysEx(response, responseLength)
@@ -166,6 +220,8 @@ private:
 
     rdx::RefaceDxEngine& engine_;
     VoiceDumpAssembler assembler_;
+    SystemData system_;
+    bool systemLoaded_;
 };
 
 } // namespace reface_dx
