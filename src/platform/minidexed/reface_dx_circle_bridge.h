@@ -56,6 +56,15 @@ public:
         if (bytes == 0 || length < 2 || length > kMaxPacketBytes ||
             bytes[0] != 0xF0 || bytes[length - 1] != 0xF7)
             return false;
+        return onMidiStreamBytes(bytes, length, device, cable, nowMs);
+    }
+
+    // For transports that deliver SysEx in fragments, pass each fragment in
+    // order. The underlying stream parser performs the framing/reassembly.
+    bool onMidiStreamBytes(const uint8_t* bytes, size_t length, void* device,
+                           unsigned cable, uint32_t nowMs) {
+        if (bytes == 0 || length == 0 || length > kMaxPacketBytes)
+            return false;
         MidiPacket packet{};
         packet.kind = PacketSysEx;
         packet.length = static_cast<uint16_t>(length);
