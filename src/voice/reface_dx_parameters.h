@@ -7,7 +7,7 @@
 #ifndef MINIREFACEDX_REFACE_DX_PARAMETERS_H
 #define MINIREFACEDX_REFACE_DX_PARAMETERS_H
 
-#include "reface_dx_sysex.h"
+#include "../midi/reface_dx_sysex.h"
 #include "../voice/reface_dx_voice.h"
 
 #include <cstddef>
