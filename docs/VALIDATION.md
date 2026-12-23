@@ -26,6 +26,7 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 - Test identity reply, voice dump request, outgoing voice dump and seven-block bulk voice exchange.
 - Test block ordering, optional header/footer markers, duplicate blocks, malformed checksums and device-number mismatch.
 - Test MIDI note, velocity-zero note-off, CC, pitch bend, channel modes, MIDI Control Mode gating, algorithm/operator CC mappings, omni channel and Active Sensing timeout.
+- Verify fragmented SysEx input and bounded input/output queue overflow behavior.
 - Compare transmitted voice dumps and parameter replies with a physical Reface DX.
 
 ## User interface
@@ -40,6 +41,6 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 
 ## Current evidence
 
-GitHub Actions run [51456269719](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51456269719) passed all 20 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model and Circle callback bridge.
+GitHub Actions run [51457187462](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51457187462) passed all 21 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, callback bridge and transmit queue.
 
 No Circle firmware build, Pi 4 timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
