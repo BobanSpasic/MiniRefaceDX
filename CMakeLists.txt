@@ -20,6 +20,10 @@ minirefacedx_test(reface_dx_sysex_test
     tests/reface_dx_sysex_test.cpp reface_dx_sysex)
 minirefacedx_test(reface_dx_voice_test
     tests/reface_dx_voice_test.cpp reface_dx_voice)
+minirefacedx_test(reface_dx_voice_file_test
+    tests/reface_dx_voice_file_test.cpp reface_dx_voice_file)
+minirefacedx_test(reface_dx_file_store_test
+    tests/reface_dx_file_store_test.cpp reface_dx_file_store)
 minirefacedx_test(reface_dx_parameters_test
     tests/reface_dx_parameters_test.cpp reface_dx_parameters)
 minirefacedx_test(reface_dx_sysex_handler_test
