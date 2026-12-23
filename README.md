@@ -22,10 +22,10 @@ repository.
 
 **Early implementation milestone.** Portable MIDI SysEx framing, Reface DX
 message builders and receive decoders, bulk-block validation, raw voice
-serialization, out-of-order voice-dump assembly and host test sources are
-present. The MiniDexed integration boundaries have been inspected and
-documented. The synthesis engine has not yet been ported, and there is no
-complete semantic voice model or Pi 4 firmware build yet.
+serialization and out-of-order voice-dump assembly are present. The initial
+GPLv3 RDX synthesis core has now been imported under `src/engine/rdx/`, with a
+host smoke-test target added. It is not yet integrated with MiniDexed, and
+there is no complete semantic voice model or Pi 4 firmware build yet.
 
 The initial engine candidate is the DX engine in
 [Michi71/PicoVintageSynthCollection](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX),
