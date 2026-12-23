@@ -20,11 +20,11 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 
 The Circle standard library is tracked as a pinned recursive submodule. It supplies Circle itself and the Circle-specific Newlib port; see [Circle dependencies and Pi 4 build](docs/CIRCLE_SUBMODULES_AND_BUILD.md). The initial firmware build does not require the optional TLS submodule, nor MiniDexed's DX7-only Synth_Dexed/CMSIS dependencies.
 
-Initialize the platform dependencies with `scripts/init-circle-submodules.sh`. Build the current Pi 4 Circle smoke target with `scripts/build-circle-pi4.sh` after installing the `aarch64-none-elf-` toolchain.
+Initialize the platform dependencies with `scripts/init-circle-submodules.sh`. Build the current Pi 4 Circle application with `scripts/build-circle-pi4.sh` after installing the `aarch64-none-elf-` toolchain.
 
 ## Current integration boundary
 
-The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. A first Circle smoke application now initializes the runtime and renders a test audio block. It is not yet the finished Circle synthesizer: physical audio DMA, USB/DIN MIDI callbacks, SysEx transmit, actual MiniDexed screen/button wiring and the full application glue remain outstanding.
+The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. A first standalone Circle application now connects the runtime to PWM audio, USB MIDI input, deferred USB SysEx output and SD-card persistence. It is not yet the finished MiniDexed-style synthesizer: DIN MIDI, the original MiniDexed screen/button wiring, Pi 4 build/boot validation and real-device testing remain outstanding.
 
 ## Validation status
 
