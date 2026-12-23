@@ -1,0 +1,159 @@
+/*
+ * Reface DX MIDI 1.0 event adapter.
+ *
+ * Platform MIDI callbacks feed bytes/messages here. No Circle or USB MIDI
+ * headers are required. Persistent patch storage is supplied by the host.
+ */
+#ifndef MINIREFACEDX_REFACE_DX_MIDI_ADAPTER_H
+#define MINIREFACEDX_REFACE_DX_MIDI_ADAPTER_H
+
+#include "sysex_stream_parser.h"
+#include "reface_dx_sysex_handler.h"
+#include "../engine/rdx/rdx_engine_adapter.h"
+
+namespace minirefacedx {
+namespace reface_dx {
+
+class VoiceProgramStore {
+public:
+    virtual ~VoiceProgramStore() {}
+    virtual bool loadProgram(uint8_t bank, uint8_t program,
+                             VoiceData& destination) = 0;
+    virtual bool saveProgram(uint8_t bank, uint8_t program,
+                             const VoiceData& source) = 0;
+};
+
+enum class MidiAdapterStatus {
+    Ok,
+    ProgramLoaded,
+    StorageUnavailable,
+    ProgramLoadFailed,
+    EngineFailure,
+    InvalidMessage,
+    UnsupportedMessage,
+    SysExHandled
+};
+
+class RefaceDxMidiAdapter : public SysExSink {
+public:
+    RefaceDxMidiAdapter(rdx::RefaceDxEngine& engine, SysExOutput& output,
+                        VoiceProgramStore* store = 0)
+        : engine_(engine), output_(output), store_(store),
+          sysexHandler_(engine), parser_(*this),
+          lastSysExStatus_(SysExHandlerStatus::Ignored),
+          lastParserError_(static_cast<SysExSink::Error>(-1)) {}
+
+    void setReceiveChannel(uint8_t channel) {
+        engine_.setReceiveChannel(channel);
+    }
+
+    void feedMidiByte(uint8_t byte) { parser_.feed(byte); }
+
+    void feedMidiBytes(const uint8_t* bytes, size_t length) {
+        parser_.feed(bytes, length);
+    }
+
+    MidiAdapterStatus onMidiMessage(uint8_t status, uint8_t data1,
+                                    uint8_t data2 = 0) {
+        if (status < 0x80 || status >= 0xF0 ||
+            data1 > 0x7F || data2 > 0x7F)
+            return MidiAdapterStatus::InvalidMessage;
+
+        const uint8_t channel = status & 0x0F;
+        switch (status & 0xF0) {
+        case 0x80:
+            return mapEngine(engine_.noteOff(channel, data1));
+        case 0x90:
+            return mapEngine(engine_.noteOn(channel, data1, data2));
+        case 0xB0:
+            if (data1 == 120)
+                return mapEngine(engine_.allSoundOff(channel));
+            if (data1 == 121)
+                return mapEngine(engine_.resetAllControllers(channel));
+            if (data1 == 123)
+                return mapEngine(engine_.allNotesOff(channel));
+            return mapEngine(engine_.controlChange(channel, data1, data2));
+        case 0xC0:
+            return loadProgram(data1);
+        case 0xE0: {
+            const int value14 = static_cast<int>(data1) |
+                                (static_cast<int>(data2) << 7);
+            return mapEngine(engine_.pitchBend(
+                channel, static_cast<int16_t>(value14 - 8192)));
+        }
+        default:
+            return MidiAdapterStatus::UnsupportedMessage;
+        }
+    }
+
+    MidiAdapterStatus saveCurrentProgram(uint8_t program) {
+        if (program > 31) return MidiAdapterStatus::InvalidMessage;
+        if (store_ == 0) return MidiAdapterStatus::StorageUnavailable;
+        VoiceData voice;
+        if (engine_.copyVoice(voice) != rdx::EngineStatus::Ok)
+            return MidiAdapterStatus::EngineFailure;
+        const uint8_t bank = program / 8;
+        const uint8_t slot = program % 8;
+        return store_->saveProgram(bank, slot, voice)
+            ? MidiAdapterStatus::Ok : MidiAdapterStatus::ProgramLoadFailed;
+    }
+
+    SysExHandlerStatus lastSysExStatus() const { return lastSysExStatus_; }
+    SysExSink::Error lastParserError() const { return lastParserError_; }
+
+    void onSysEx(const uint8_t* payload, size_t length) override {
+        if (payload == 0 || length > 128) {
+            lastSysExStatus_ = SysExHandlerStatus::InvalidMessage;
+            return;
+        }
+        uint8_t frame[130];
+        frame[0] = kSysExStart;
+        for (size_t i = 0; i < length; ++i) frame[i + 1] = payload[i];
+        frame[length + 1] = kSysExEnd;
+        lastSysExStatus_ = sysexHandler_.handle(frame, length + 2, output_);
+    }
+
+    void onRealtime(uint8_t) override {
+        // Timing clock is not used by the free-running RDX LFO engine.
+    }
+
+    void onSysExError(SysExSink::Error error) override {
+        lastParserError_ = error;
+    }
+
+private:
+    static MidiAdapterStatus mapEngine(rdx::EngineStatus status) {
+        if (status == rdx::EngineStatus::Ok) return MidiAdapterStatus::Ok;
+        if (status == rdx::EngineStatus::InvalidArgument ||
+            status == rdx::EngineStatus::InvalidParameter ||
+            status == rdx::EngineStatus::InvalidVoiceData)
+            return MidiAdapterStatus::InvalidMessage;
+        return MidiAdapterStatus::EngineFailure;
+    }
+
+    MidiAdapterStatus loadProgram(uint8_t program) {
+        if (program > 31) return MidiAdapterStatus::InvalidMessage;
+        if (store_ == 0) return MidiAdapterStatus::StorageUnavailable;
+        VoiceData voice;
+        const uint8_t bank = program / 8;
+        const uint8_t slot = program % 8;
+        if (!store_->loadProgram(bank, slot, voice))
+            return MidiAdapterStatus::ProgramLoadFailed;
+        return engine_.loadVoice(voice) == rdx::EngineStatus::Ok
+            ? MidiAdapterStatus::ProgramLoaded
+            : MidiAdapterStatus::InvalidMessage;
+    }
+
+    rdx::RefaceDxEngine& engine_;
+    SysExOutput& output_;
+    VoiceProgramStore* store_;
+    RefaceDxSysExHandler sysexHandler_;
+    SysExStreamParser<128> parser_;
+    SysExHandlerStatus lastSysExStatus_;
+    SysExSink::Error lastParserError_;
+};
+
+} // namespace reface_dx
+} // namespace minirefacedx
+
+#endif
