@@ -10,7 +10,7 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 - Two-slot effects host: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb.
 - Reface DX voice and system-common data models, parameter address mapping and Yamaha range validation.
 - Yamaha SysEx identity, system-common dump, voice bulk dump, parameter change/request and dump request/reply handling.
-- Explicit outgoing voice/system dump, parameter change and request APIs.
+- Explicit outgoing voice/system dump, parameter change and request APIs; concatenated Yamaha .syx import/export for multiple voices and system data.
 - Channel-aware MIDI note, CC, pitch bend, channel modes, program change, MIDI Control Mode CC mapping, omni receive and Active Sensing recovery.
 - Four banks × eight programs saved as versioned CRC-protected .rdxv files; system settings persist in a separate .rdxs file.
 - Portable RefaceDxRuntime, mono/stereo audio adapter, bounded Circle MIDI callback bridge, deferred SysEx transmit queue and front-panel editor/menu model.
@@ -22,7 +22,7 @@ The portable runtime and host tests are in place. RefaceDxEngine still wraps the
 
 ## Validation status
 
-GitHub Actions run [51457187462](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51457187462) built and passed all 21 registered host tests. This includes protocol, system and voice persistence, MIDI routing, explicit SysEx transmission, editor model, all twelve algorithm render paths, effects, fragmented MIDI input, callback queue overflow and SysEx transmit queue tests. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
+GitHub Actions run [51457687704](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51457187462) built and passed all 22 registered host tests. This includes protocol, system and voice persistence, MIDI routing, explicit SysEx transmission, editor model, all twelve algorithm render paths, effects, fragmented MIDI input, callback queue overflow and SysEx transmit queue tests. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
 
 ## Target platform and compatibility goals
 
