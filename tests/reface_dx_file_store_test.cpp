@@ -32,8 +32,10 @@ int main() {
     mkdir(root, 0777);
     const char* path = "/tmp/minirefacedx-voice-store-test/B2P5.rdxv";
     const char* temp = "/tmp/minirefacedx-voice-store-test/B2P5.rdxv.tmp";
+    const char* backup = "/tmp/minirefacedx-voice-store-test/B2P5.rdxv.bak";
     std::remove(path);
     std::remove(temp);
+    std::remove(backup);
 
     RefaceDxFileProgramStore store(root);
     VoiceData source = makeVoice();
@@ -58,8 +60,32 @@ int main() {
 
     assert(store.saveProgram(2, 5, source));
     assert(store.loadProgram(2, 5, loaded));
+
+    // Simulate power loss after the new file was installed but before the
+    // previous good backup was cleaned up: recovery must prefer the backup
+    // when the primary file fails CRC validation.
+    FILE* good = std::fopen(path, "rb");
+    FILE* saved = std::fopen(backup, "wb");
+    assert(good != 0 && saved != 0);
+    uint8_t copy[reface_dx::kVoiceFileSize];
+    assert(std::fread(copy, 1, sizeof(copy), good) == sizeof(copy));
+    assert(std::fwrite(copy, 1, sizeof(copy), saved) == sizeof(copy));
+    std::fclose(good); std::fclose(saved);
+
+    file = std::fopen(path, "r+b");
+    assert(file != 0);
+    assert(std::fseek(file, 12, SEEK_SET) == 0);
+    const int corrupt = std::fgetc(file);
+    assert(corrupt != EOF);
+    assert(std::fseek(file, 12, SEEK_SET) == 0);
+    assert(std::fputc(corrupt ^ 0x01, file) != EOF);
+    assert(std::fclose(file) == 0);
+    assert(store.loadProgram(2, 5, loaded));
+    assert(std::memcmp(&source, &loaded, sizeof(source)) == 0);
+
     std::remove(path);
     std::remove(temp);
+    std::remove(backup);
     rmdir(root);
     return 0;
 }
