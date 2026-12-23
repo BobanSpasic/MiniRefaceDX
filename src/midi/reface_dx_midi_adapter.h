@@ -80,6 +80,8 @@ public:
     }
 
     bool activeSensingEnabled() const { return activeSensing_; }
+    bool isReceivingSysEx() const { return parser_.isInSysEx(); }
+    void resetReceive() { parser_.reset(); sysexHandler_.resetReceive(); }
     bool copySystemData(SystemData& destination) const {
         return sysexHandler_.copySystemData(destination);
     }
