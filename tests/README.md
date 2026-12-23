@@ -19,6 +19,8 @@ Current suites:
 - `rdx_voice_adapter_test.cpp`: verifies raw Yamaha voice-block conversion to
   and from the packed RDX patch structure, including transactional rejection
   of non-7-bit bytes.
+- `rdx_engine_adapter_test.cpp`: loads a raw voice through the project facade,
+  exercises note/CC calls and checks rendered stereo samples for finite output.
 
 Run from the repository root:
 
