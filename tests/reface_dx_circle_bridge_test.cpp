@@ -31,16 +31,19 @@ int main() {
     assert(bridge.initialize());
 
     const uint8_t identity[] = {0xF0,0x7E,0x00,0x06,0x01,0xF7};
-    bridge.onSysExBytes(identity, sizeof(identity), &recorder, 3, 1000);
+    assert(bridge.onSysExBytes(identity, sizeof(identity), &recorder, 3, 1000));
+    assert(recorder.bytes.empty()); // Callback only queues; dispatch is deferred.
+    assert(bridge.processPendingMidi(1000) == 1);
     assert(recorder.cable == 3);
     assert(recorder.bytes.size() == 15 && recorder.bytes[8] == 0x53);
-    bridge.onSysExBytes(0, 1, &recorder, 3, 1001);
 
-    assert(bridge.onMidiMessage(0x90, 60, 100, 1010) ==
-           reface_dx::MidiAdapterStatus::Ok);
-    bridge.onRealtimeByte(0xFE, 1020);
-    assert(!bridge.processMidiTimeouts(1369));
-    assert(bridge.processMidiTimeouts(1370));
+    assert(bridge.onMidiMessage(0x90, 60, 100, 1010));
+    assert(bridge.onRealtimeByte(0xFE, 1020));
+    assert(bridge.processPendingMidi(1020) == 2);
+    assert(bridge.processPendingMidi(1369) == 0);
+    assert(bridge.processPendingMidi(1370) == 0); // Active-sensing timeout.
+    assert(bridge.droppedPackets() == 0);
+    assert(!bridge.onSysExBytes(0, 1, &recorder, 3, 1400));
 
     float stereo[128] = {};
     assert(bridge.renderStereo(stereo, 64) == rdx::EngineStatus::Ok);
