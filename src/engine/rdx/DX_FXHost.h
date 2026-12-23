@@ -110,7 +110,8 @@ public:
             uint32_t k=0;
             while(k<2u&&levelPower_[s]>effectLevelPower[k+1u])++k;
             float x=(levelPower_[s]-effectLevelPower[k])*effectLevelInvPowerSpan[k];
-            if(x<0.0f)x=0.0f;if(x>1.0f)x=1.0f;
+            if(x<0.0f) x=0.0f;
+            if(x>1.0f) x=1.0f;
             target=levelAt_[s][k]+(levelAt_[s][k+1u]-levelAt_[s][k])*x;
             if(id==FX_TOUCHWAH&&inputPower>1.0e-8f&&levelPower_[s]>1.0e-8f) {
                 float wetPower=0.0f;
@@ -118,7 +119,8 @@ public:
                 wetPower*=1.0f/(2.0f*(float)n);
                 levelWetPower_[s]+=(wetPower-levelWetPower_[s])*0.05f;
                 float ratio=levelWetPower_[s]/levelPower_[s];
-                if(ratio<0.0625f)ratio=0.0625f;if(ratio>16.0f)ratio=16.0f;
+                if(ratio<0.0625f) ratio=0.0625f;
+                if(ratio>16.0f) ratio=16.0f;
                 target=inverseSqrt(ratio);
             } else if(id==FX_TOUCHWAH) target=levelGain_[s];
             for(uint32_t i=0;i<n;++i) {
