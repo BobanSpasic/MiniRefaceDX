@@ -21,6 +21,15 @@ struct SystemData {
     uint8_t bytes[kSystemDataSize];
 };
 
+inline void makeDefaultSystemData(SystemData& system) {
+    system = SystemData{};
+    system.bytes[0x06] = 1;
+    system.bytes[0x07] = 0x40;
+    system.bytes[0x0A] = 32;
+    system.bytes[0x0C] = 1;
+    system.bytes[0x0D] = 1;
+}
+
 enum class SystemParameterStatus {
     Ok,
     InvalidArgument,
