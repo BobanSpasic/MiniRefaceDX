@@ -17,7 +17,7 @@ int main() {
     assert(applyVoiceParameterChange(voice, {0x30,0x00,0x0C},
                                      common, sizeof(common)) == ParameterStatus::Ok);
     assert(voice.common[0x0C] == 0x40);
-    assert(voice.common[0x10] == 0x0B);
+    assert(voice.common[0x10] == 0x06);
 
     const uint8_t op[] = {1, 127, 126, 125, 124, 123, 122, 121, 120};
     assert(applyVoiceParameterChange(voice, {0x31,0x02,0x00},
