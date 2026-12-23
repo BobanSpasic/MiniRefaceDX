@@ -58,6 +58,19 @@ int main() {
     RefaceDxSysExHandler handler(engine);
     TestOutput output;
 
+    const uint8_t identityRequest[] = {0xF0,0x7E,0x00,0x06,0x01,0xF7};
+    assert(handler.handle(identityRequest, sizeof(identityRequest), output) ==
+           SysExHandlerStatus::IdentityReplySent);
+    const uint8_t expectedIdentity[] = {
+        0xF0,0x7E,0x7F,0x06,0x02,0x43,0x00,0x41,
+        0x53,0x06,0x00,0x00,0x00,0x7F,0xF7
+    };
+    assert(output.messages.size() == 1);
+    assert(output.messages[0].size() == sizeof(expectedIdentity));
+    for (size_t i = 0; i < sizeof(expectedIdentity); ++i)
+        assert(output.messages[0][i] == expectedIdentity[i]);
+    output.messages.clear();
+
     uint8_t request[16];
     size_t requestLength = 0;
     assert(buildParameterRequest(0, {0x30,0x00,0x10}, request,
