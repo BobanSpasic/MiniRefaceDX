@@ -114,6 +114,10 @@ public:
         for (size_t i = 0; i < length; ++i) frame[i + 1] = payload[i];
         frame[length + 1] = kSysExEnd;
         lastSysExStatus_ = sysexHandler_.handle(frame, length + 2, output_);
+        if (sysexHandler_.hasSystemData()) {
+            receiveChannel_ = sysexHandler_.receiveChannel();
+            engine_.setReceiveChannel(receiveChannel_);
+        }
     }
 
     void onRealtime(uint8_t) override {
