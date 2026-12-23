@@ -20,9 +20,10 @@ repository.
 
 ## Project status
 
-**Bring-up and engine-port planning.** The repository has been initialized with
-the target architecture and verification plan. No synthesis engine has yet
-been imported, and no firmware build is claimed at this stage.
+**Early infrastructure milestone.** A portable, bounded MIDI SysEx byte-stream
+framer and host tests are now present. The MiniDexed integration boundaries
+have been inspected and documented. No Reface DX synthesis engine, Yamaha
+message decoder, voice model or Pi 4 firmware build is implemented yet.
 
 The initial engine candidate is the DX engine in
 [Michi71/PicoVintageSynthCollection](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX),
@@ -63,11 +64,19 @@ implemented.
 ## Documentation
 
 - [Porting plan](docs/PORTING_PLAN.md)
+- [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
 - [Third-party notices and licensing gate](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan](docs/VALIDATION.md)
 
-## Build status
+## Host tests
 
-There is no build target until the engine source and the MiniDexed/Circle
-integration have been reviewed and brought into this repository. Build
-instructions will be added with the first compilable port milestone.
+Build and run the portable tests with:
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+GitHub Actions runs this host test suite on pushes and pull requests. This is
+not a firmware build and does not validate Pi 4 real-time audio performance.
