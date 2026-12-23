@@ -17,6 +17,7 @@ and `docs/THIRD_PARTY_NOTICES.md`.
 - A portability shim for the upstream RAM_HOT annotation.
 - A raw Yamaha voice-block to packed RDX patch adapter with 7-bit transport validation.
 - A single-instance render/MIDI facade that loads a voice and renders stereo audio blocks.
+- The two-slot Reface DX effect host and all eight effect processors (Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb).
 
 This is an initial source import, not yet the MiniDexed integration. It still
 uses the source engine's global `RDX_State`, configuration constants and
@@ -35,7 +36,7 @@ The imported engine still obtains its working patch and controls through the sin
   in MiniDexed without hidden global-state collisions.
 - Add a project-owned render interface and deterministic patch initialization.
 - Validate parameter ranges and voice layout against Yamaha's Reface DX data.
-- Port effects as a separate, measured stage.
+- Measure effects CPU and memory cost on the Pi 4; compare against the audio deadline at full polyphony.
 - Run the host smoke test and add deterministic render regression tests.
 - Replace singleton state with explicit per-engine state before supporting multiple instances.
 - Preserve all upstream attribution and mark local modifications.
