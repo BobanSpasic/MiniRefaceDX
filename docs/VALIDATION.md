@@ -39,6 +39,8 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 - Physical Yamaha Reface DX is the primary reference for sound and protocol behavior.
 - Dexed and Soundmondo should only be claimed compatible for workflows they actually support.
 
+See [DEVICE_TEST_PROCEDURE.md](DEVICE_TEST_PROCEDURE.md) for the required Raspberry Pi 4 and physical Reface DX test sequence.
+
 ## Current evidence
 
 GitHub Actions run [51457687704](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51457187462) passed all 22 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, callback bridge and transmit queue.
