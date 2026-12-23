@@ -73,14 +73,14 @@ public:
     }
 
     void setReceiveChannel(uint8_t channel) {
-        if (channel <= 15) receiveChannel_ = channel;
+        if (channel <= 16) receiveChannel_ = channel;
     }
 
     EngineStatus noteOn(uint8_t channel, uint8_t note, uint8_t velocity) {
         if (!ready_) return EngineStatus::NotReady;
         if (channel > 15 || note > 127 || velocity > 127)
             return EngineStatus::InvalidArgument;
-        if (channel != receiveChannel_) return EngineStatus::Ok;
+        if (receiveChannel_ != 16 && channel != receiveChannel_) return EngineStatus::Ok;
         if (velocity == 0) {
             synth_.noteOff(note);
             return EngineStatus::Ok;
