@@ -38,6 +38,8 @@ minirefacedx_test(reface_dx_midi_adapter_test
     tests/reface_dx_midi_adapter_test.cpp reface_dx_midi_adapter)
 minirefacedx_test(reface_dx_voice_assembler_test
     tests/reface_dx_voice_assembler_test.cpp reface_dx_voice_assembler)
+minirefacedx_test(rdx_dc_filter_test
+    tests/rdx_dc_filter_test.cpp rdx_dc_filter)
 minirefacedx_test(rdx_engine_smoke_test
     tests/rdx_engine_smoke_test.cpp rdx_engine_smoke)
 minirefacedx_test(rdx_voice_adapter_test
