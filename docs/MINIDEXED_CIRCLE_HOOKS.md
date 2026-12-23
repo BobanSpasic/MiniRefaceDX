@@ -55,6 +55,8 @@ The original MiniDexed screen/button event loop still needs an actual menu imple
 
 ## 6. Build and hardware gates
 
+Follow [the device test procedure](DEVICE_TEST_PROCEDURE.md) for the full MIDI, SysEx, sound and persistence checklist.
+
 Build Circle firmware for Raspberry Pi 4 with the actual sample rate and block size; confirm SD read/write behavior; verify USB/DIN MIDI and same-device/cable SysEx; test note, sustain, pitch bend, program changes and Active Sensing; compare SysEx with a physical Reface DX; measure worst-case render time with eight voices and both effects slots; and test power-cycle persistence of all 32 programs and system settings.
 
 The host CI suite does not cover Circle APIs, DMA scheduling, Pi 4 timing, the actual MiniDexed display, or physical Reface DX interoperability. Those steps must be completed on hardware before calling the product finished.
