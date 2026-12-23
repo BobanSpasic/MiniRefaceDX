@@ -114,6 +114,24 @@ public:
         return midi_.lastSysExStatus() == reface_dx::SysExHandlerStatus::ParameterApplied;
     }
 
+    bool setSystemParameter(const reface_dx::Address& address,
+                            const uint8_t* data, size_t dataLength) {
+        if (!initialized_ || data == 0 || dataLength == 0) return false;
+        uint8_t message[32];
+        size_t length = 0;
+        if (reface_dx::buildParameterChange(0, address, data, dataLength,
+                message, sizeof(message), length) != reface_dx::Status::Ok)
+            return false;
+        midi_.feedMidiBytes(message, length);
+        return midi_.lastSysExStatus() == reface_dx::SysExHandlerStatus::ParameterApplied;
+    }
+
+    rdx::EngineStatus setVoiceParameter(const reface_dx::Address& address,
+                                        const uint8_t* data, size_t dataLength) {
+        if (!initialized_) return rdx::EngineStatus::NotReady;
+        return engine_.applyParameterChange(address, data, dataLength);
+    }
+
     bool copySystemSettings(reface_dx::SystemData& destination) const {
         return initialized_ && midi_.copySystemData(destination);
     }
