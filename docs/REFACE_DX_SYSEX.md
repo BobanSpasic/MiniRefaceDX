@@ -53,6 +53,7 @@ checksum = (-sum(model_id, address[3], data[])) & 0x7F
 - Voice bulk block receive in arbitrary order, with optional header/footer markers.
 - Parameter-change and parameter-request replies.
 - Explicit outgoing parameter change/request, system-common dump and seven-message voice dump APIs.
+- Concatenated Yamaha .syx file import/export supports system-common data and sequential multi-voice program-bank import/export.
 - Voice dump request at the Yamaha Bulk Header address; response emits header, common, OP1–OP4 and footer as seven separate SysEx messages.
 - MIDI Control Mode extended CCs map to Yamaha voice parameters and are gated by the System Common MIDI Control setting.
 
