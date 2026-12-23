@@ -85,6 +85,16 @@ static void test_small_output_buffers_are_safe() {
     assert(length == 0);
 }
 
+
+static void test_documented_voice_operator_addresses() {
+    Address a = {0, 0, 0};
+    assert(voiceOperatorAddress(0, a));
+    assert(a.high == 0x31 && a.mid == 0x00 && a.low == 0x00);
+    assert(voiceOperatorAddress(3, a));
+    assert(a.high == 0x31 && a.mid == 0x03 && a.low == 0x00);
+    assert(!voiceOperatorAddress(4, a));
+}
+
 static void test_reject_non_seven_bit_data_and_addresses() {
     const Address a = {0x30, 0x00, 0x12};
     const uint8_t bad[] = {0x80};
@@ -103,6 +113,7 @@ int main() {
     test_operator_bulk_block_length();
     test_dump_request();
     test_small_output_buffers_are_safe();
+    test_documented_voice_operator_addresses();
     test_reject_non_seven_bit_data_and_addresses();
     return 0;
 }
