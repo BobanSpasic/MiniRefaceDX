@@ -36,27 +36,57 @@ public:
     inline void setWaveform(Waveform wf) { waveform_ = wf; }
 
     inline void updateState() {
+        // Delay is a true wait: oscillator phase and fade-in both remain still.
         if (delaySamples_ > 0) {
-            delaySamples_ -= DMA_BUFFER_LEN; fadeInEnv_ += fadeInIncrement_;
-            if (fadeInEnv_ >= 1.f) { fadeInEnv_ = 1.f; delaySamples_ = 0; }
+            delaySamples_ -= DMA_BUFFER_LEN;
+            value_ = 0.0f;
+            increment_ = 0.0f;
+            return;
         }
-        float startPhase = phase_; float endPhase = startPhase + phaseInc_;
-        if (endPhase >= 1.f) endPhase -= fast_floorf(endPhase);
+
+        const float startGain = fadeInEnv_;
+        fadeInEnv_ += fadeInIncrement_;
+        if (fadeInEnv_ > 1.0f) fadeInEnv_ = 1.0f;
+
+        const float startPhase = phase_;
+        float endPhase = startPhase + phaseInc_;
+        if (endPhase >= 1.0f) endPhase -= fast_floorf(endPhase);
+
         if (waveform_ == Waveform::S_HOLD_8) {
-            int step = int(endPhase * 8.0f) & 7;
-            if (step != shCounter_) { shCounter_ = step; shValue_ = randomFloat(); }
-            value_ = shValue_ * fadeInEnv_; increment_ = 0.f; phase_ = endPhase; prevPhase_ = startPhase;
+            const int step = int(endPhase * 8.0f) & 7;
+            if (step != shCounter_) {
+                shCounter_ = step;
+                shValue_ = randomFloat();
+            }
+            value_ = shValue_ * fadeInEnv_;
+            increment_ = 0.0f;
+            phase_ = endPhase;
+            prevPhase_ = startPhase;
             return;
         }
+
         if (waveform_ == Waveform::S_HOLD) {
-            if (startPhase < prevPhase_) { shValue_ = randomFloat(); }
-            value_ = shValue_ * fadeInEnv_; increment_ = 0.f; phase_ = endPhase; prevPhase_ = startPhase;
+            if (startPhase < prevPhase_) shValue_ = randomFloat();
+            value_ = shValue_ * fadeInEnv_;
+            increment_ = 0.0f;
+            phase_ = endPhase;
+            prevPhase_ = startPhase;
             return;
         }
-        float v0 = evalWave(startPhase); float v1 = evalWave(endPhase) * fadeInEnv_;
-        if ((int)waveform_ > 3) { value_ = v0 * fadeInEnv_; increment_ = 0.f; }
-        else { value_ = v0 * fadeInEnv_; increment_ = (v1 - v0) / float(DMA_BUFFER_LEN); }
-        prevValue_ = v1; phase_ = endPhase; prevPhase_ = startPhase;
+
+        const float v0 = evalWave(startPhase) * startGain;
+        const float v1 = evalWave(endPhase) * fadeInEnv_;
+        if ((int)waveform_ > 3) {
+            value_ = evalWave(startPhase) * fadeInEnv_;
+            increment_ = 0.0f;
+        } else {
+            value_ = v0;
+            increment_ = (v1 - v0) / float(DMA_BUFFER_LEN);
+        }
+
+        prevValue_ = v1;
+        phase_ = endPhase;
+        prevPhase_ = startPhase;
     }
 
     inline float __attribute__((always_inline)) RAM_HOT(getValue)() const { return value_; }
