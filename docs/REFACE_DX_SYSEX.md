@@ -36,8 +36,6 @@ The two count bytes are 7-bit high and low portions. The checksum is selected so
 
 checksum = (-sum(model_id, address[3], data[])) & 0x7F
 
-The MIDI implementation uses these rules for bulk-block construction and validation.
-
 ## Bulk block sizes
 
 | Block | Address | Byte count | Data bytes |
@@ -54,8 +52,9 @@ The MIDI implementation uses these rules for bulk-block construction and validat
 - Voice-common and operator parameter mapping/range validation.
 - Voice bulk block receive in arbitrary order, with optional header/footer markers.
 - Parameter-change and parameter-request replies.
+- Explicit outgoing parameter change/request, system-common dump and seven-message voice dump APIs.
 - Voice dump request at the Yamaha Bulk Header address; response emits header, common, OP1–OP4 and footer as seven separate SysEx messages.
-- MIDI Control Mode extended CCs map to the Yamaha voice parameters and are enabled/disabled by the System Common MIDI Control setting.
+- MIDI Control Mode extended CCs map to Yamaha voice parameters and are gated by the System Common MIDI Control setting.
 
 The voice assembler reports completion when the five voice data blocks (common plus four operators) have arrived. Header/footer markers are optional and do not form part of the voice payload. System Common is handled separately from voice assembly.
 
