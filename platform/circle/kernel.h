@@ -2,8 +2,11 @@
 #define MINIREFACEDX_CIRCLE_KERNEL_H
 
 #include <circle_stdlib_app.h>
-#include "../../src/midi/reface_dx_sysex_handler.h"
-#include "../../src/platform/minidexed/reface_dx_runtime.h"
+#include <circle/sound/pwmsoundbasedevice.h>
+#include <circle/usb/usbmidi.h>
+
+#include "../../src/platform/minidexed/reface_dx_circle_bridge.h"
+#include "../../src/platform/minidexed/reface_dx_sysex_tx_queue.h"
 
 class CKernel : public CStdlibAppStdio
 {
@@ -12,14 +15,25 @@ public:
     CStdlibApp::TShutdownMode Run();
 
 private:
-    class NullSysExOutput : public minirefacedx::reface_dx::SysExOutput
-    {
-    public:
-        bool writeSysEx(const uint8_t*, size_t) override { return false; }
-    };
+    static void MIDIPacketHandler(unsigned cable, u8* packet, unsigned length,
+                                  unsigned device, void* context);
+    static void USBDeviceRemovedHandler(CDevice* device, void* context);
 
-    NullSysExOutput m_SysExOutput;
-    minirefacedx::platform::minidexed::RefaceDxRuntime m_Runtime;
+    void handleMIDIPacket(unsigned cable, const u8* packet, unsigned length);
+    void connectMIDIDevice();
+    void drainSysExOutput();
+    void fillAudioQueue();
+
+    minirefacedx::platform::minidexed::RefaceDxSysExTxQueue m_TxQueue;
+    minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination m_MIDIDestination;
+    minirefacedx::platform::minidexed::RefaceDxCircleBridge m_Bridge;
+    CPWMSoundBaseDevice m_Sound;
+    CUSBMIDIDevice* m_pMIDIDevice;
+    bool m_bSysExActive;
+    uint32_t m_LastInputDrops;
+    uint32_t m_LastOutputDrops;
+    float m_AudioFloat[2 * DMA_BUFFER_LEN];
+    int16_t m_AudioPCM[2 * DMA_BUFFER_LEN];
 };
 
 #endif
