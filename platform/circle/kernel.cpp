@@ -1,72 +1,217 @@
 #include "kernel.h"
 
+#include <circle/devicenameservice.h>
+#include <circle/timer.h>
 #include <cmath>
 #include <cstdio>
 #include <sys/stat.h>
 
+using minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination;
+using minirefacedx::platform::minidexed::RefaceDxSysExTxQueue;
+
+static const unsigned kCircleSoundChunkWords = 2048;
+static const unsigned kSoundQueueFrames = 1024;
+
 CKernel::CKernel()
-: CStdlibAppStdio("MiniRefaceDX-Pi4-Smoke"),
-  m_SysExOutput(),
-  m_Runtime(m_SysExOutput, "/reface/voice")
+: CStdlibAppStdio("MiniRefaceDX"),
+  m_TxQueue(),
+  m_MIDIDestination{&m_TxQueue, 0},
+  m_Bridge(minirefacedx::platform::minidexed::enqueueRefaceDxSysEx,
+           "/reface/voice"),
+  m_Sound(&mInterrupt, SAMPLE_RATE, kCircleSoundChunkWords),
+  m_pMIDIDevice(0),
+  m_bSysExActive(false),
+  m_LastInputDrops(0),
+  m_LastOutputDrops(0)
 {
 }
 
 CStdlibApp::TShutdownMode CKernel::Run()
 {
     mLogger.Write(GetKernelName(), LogNotice,
-                  "MiniRefaceDX Circle/Pi4 smoke test starting");
+                  "MiniRefaceDX Circle audio/MIDI application starting");
 
-    // The runtime stores individual voices and system data under this path.
-    // FAT/newlib must be mounted by CStdlibAppStdio before Run().
     (void) mkdir("/reface", 0777);
     (void) mkdir("/reface/voice", 0777);
 
-    if (!m_Runtime.initialize())
+    if (!m_Bridge.initialize())
     {
         mLogger.Write(GetKernelName(), LogPanic,
-                      "Reface DX runtime initialization failed");
+                      "Cannot initialize Reface DX runtime");
         return ShutdownHalt;
     }
 
-    m_Runtime.onMidiMessage(0x90, 60, 100);
-
-    float audio[2 * 192] = {};
-    const minirefacedx::rdx::EngineStatus status =
-        m_Runtime.renderStereo(audio, 192);
-
-    m_Runtime.onMidiMessage(0x80, 60, 0);
-
-    if (status != minirefacedx::rdx::EngineStatus::Ok)
+    if (!m_Sound.AllocateQueueFrames(kSoundQueueFrames))
     {
         mLogger.Write(GetKernelName(), LogPanic,
-                      "Reface DX engine render failed");
+                      "Cannot allocate Circle audio queue");
+        return ShutdownHalt;
+    }
+    m_Sound.SetWriteFormat(SoundFormatSigned16, 2);
+
+    // Prime the sound queue before starting DMA to avoid an initial underrun.
+    fillAudioQueue();
+    if (!m_Sound.Start())
+    {
+        mLogger.Write(GetKernelName(), LogPanic,
+                      "Cannot start PWM audio output");
         return ShutdownHalt;
     }
 
-    float peak = 0.0f;
-    for (unsigned i = 0; i < 384; ++i)
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "PWM audio active; connect a class-compliant USB MIDI device");
+
+    while (m_Sound.IsActive())
     {
-        if (!std::isfinite(audio[i]))
+        const boolean bPlugAndPlayUpdated = mUSBHCI.UpdatePlugAndPlay();
+        if (bPlugAndPlayUpdated)
+            connectMIDIDevice();
+
+        const uint32_t nowMs = CTimer::GetClockTicks() / 1000u;
+        m_Bridge.processPendingMidi(nowMs);
+        drainSysExOutput();
+        fillAudioQueue();
+
+        const uint32_t inputDrops = m_Bridge.droppedPackets();
+        const uint32_t outputDrops = m_TxQueue.droppedMessages();
+        if (inputDrops != m_LastInputDrops || outputDrops != m_LastOutputDrops)
         {
-            mLogger.Write(GetKernelName(), LogPanic,
-                          "Non-finite audio sample from Reface DX engine");
-            return ShutdownHalt;
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "MIDI queue drops: input=%u output=%u",
+                          inputDrops, outputDrops);
+            m_LastInputDrops = inputDrops;
+            m_LastOutputDrops = outputDrops;
         }
-        const float magnitude = std::fabs(audio[i]);
-        if (magnitude > peak) peak = magnitude;
     }
 
-    mLogger.Write(GetKernelName(), LogNotice,
-                  "Reface DX engine rendered 192 stereo frames; peak=%f", peak);
-    if (peak <= 1.0e-7f)
-    {
-        mLogger.Write(GetKernelName(), LogPanic,
-                      "Reface DX smoke voice produced silence");
-        return ShutdownHalt;
-    }
-
-    mLogger.Write(GetKernelName(), LogNotice,
-                  "Smoke test complete. Audio hardware and MIDI glue are not yet connected");
-
+    m_Sound.Cancel();
     return ShutdownHalt;
+}
+
+void CKernel::connectMIDIDevice()
+{
+    if (m_pMIDIDevice != 0)
+        return;
+
+    CDevice* pDevice =
+        CDeviceNameService::Get()->GetDevice("umidi1", FALSE);
+    if (pDevice == 0)
+        return;
+
+    m_pMIDIDevice = static_cast<CUSBMIDIDevice*>(pDevice);
+    m_MIDIDestination.device = m_pMIDIDevice;
+    m_pMIDIDevice->RegisterRemovedHandler(USBDeviceRemovedHandler, this);
+    m_pMIDIDevice->RegisterPacketHandler(MIDIPacketHandler, this);
+
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "USB MIDI device connected");
+}
+
+void CKernel::MIDIPacketHandler(unsigned cable, u8* packet, unsigned length,
+                                unsigned device, void* context)
+{
+    (void) device;
+    CKernel* self = static_cast<CKernel*>(context);
+    if (self != 0)
+        self->handleMIDIPacket(cable, packet, length);
+}
+
+void CKernel::USBDeviceRemovedHandler(CDevice* device, void* context)
+{
+    CKernel* self = static_cast<CKernel*>(context);
+    if (self != 0 && self->m_pMIDIDevice == device)
+    {
+        self->m_pMIDIDevice = 0;
+        self->m_MIDIDestination.device = 0;
+        self->m_bSysExActive = false;
+        self->mLogger.Write(self->GetKernelName(), LogNotice,
+                            "USB MIDI device disconnected");
+    }
+}
+
+void CKernel::handleMIDIPacket(unsigned cable, const u8* packet,
+                               unsigned length)
+{
+    if (packet == 0 || length == 0 || length > 3)
+        return;
+
+    const uint32_t nowMs = CTimer::GetClockTicks() / 1000u;
+    const bool startsSysEx = packet[0] == 0xF0;
+    if (m_bSysExActive || startsSysEx)
+    {
+        (void) m_Bridge.onMidiStreamBytes(
+            packet, length, &m_MIDIDestination, cable, nowMs);
+
+        for (unsigned i = 0; i < length; ++i)
+        {
+            if (packet[i] == 0xF0)
+                m_bSysExActive = true;
+            else if (packet[i] == 0xF7)
+                m_bSysExActive = false;
+        }
+        return;
+    }
+
+    if (packet[0] >= 0xF8)
+    {
+        (void) m_Bridge.onRealtimeByte(packet[0], nowMs);
+        return;
+    }
+
+    if (packet[0] >= 0x80 && packet[0] < 0xF0)
+    {
+        (void) m_Bridge.onMidiMessage(
+            packet[0], packet[1], length >= 3 ? packet[2] : 0, nowMs);
+    }
+}
+
+void CKernel::drainSysExOutput()
+{
+    uint8_t bytes[RefaceDxSysExTxQueue::kMaxMessageBytes];
+    void* device = 0;
+    unsigned cable = 0;
+    size_t length = 0;
+
+    while (m_TxQueue.dequeue(device, cable, bytes, sizeof(bytes), length))
+    {
+        if (device == 0 || device != m_pMIDIDevice || length == 0)
+            continue;
+
+        CUSBMIDIDevice* midiDevice = static_cast<CUSBMIDIDevice*>(device);
+        if (!midiDevice->SendPlainMIDI(cable, bytes,
+                                      static_cast<unsigned>(length)))
+        {
+            mLogger.Write(GetKernelName(), LogWarning,
+                          "USB MIDI SysEx transmit failed");
+        }
+    }
+}
+
+void CKernel::fillAudioQueue()
+{
+    const unsigned queueSize = m_Sound.GetQueueSizeFrames();
+    if (queueSize < DMA_BUFFER_LEN)
+        return;
+
+    while (m_Sound.GetQueueFramesAvail() + DMA_BUFFER_LEN <= queueSize)
+    {
+        const minirefacedx::rdx::EngineStatus status =
+            m_Bridge.renderStereo(m_AudioFloat, DMA_BUFFER_LEN);
+        if (status != minirefacedx::rdx::EngineStatus::Ok)
+            return;
+
+        for (unsigned i = 0; i < 2 * DMA_BUFFER_LEN; ++i)
+        {
+            float sample = m_AudioFloat[i];
+            if (!std::isfinite(sample)) sample = 0.0f;
+            if (sample > 1.0f) sample = 1.0f;
+            if (sample < -1.0f) sample = -1.0f;
+            m_AudioPCM[i] = static_cast<int16_t>(sample * 32767.0f);
+        }
+
+        const int written = m_Sound.Write(
+            m_AudioPCM, sizeof(m_AudioPCM));
+        if (written != static_cast<int>(sizeof(m_AudioPCM)))
+            return;
+    }
 }
