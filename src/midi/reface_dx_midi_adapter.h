@@ -71,7 +71,7 @@ public:
     bool pollActiveSensing(uint32_t nowMs) {
         currentTimeMs_ = nowMs;
         if (!activeSensing_ ||
-            static_cast<uint32_t>(nowMs - lastActivityMs_) < 350)
+            static_cast<uint32_t>(nowMs - lastActivityMs_) < 300)
             return false;
         activeSensing_ = false;
         if (receiveChannel_ == 16) {
