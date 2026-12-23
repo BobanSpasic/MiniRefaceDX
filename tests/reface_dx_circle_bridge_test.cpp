@@ -62,8 +62,8 @@ int main() {
     assert(bridge.onMidiMessage(0x90, 60, 100, 1010));
     assert(bridge.onRealtimeByte(0xFE, 1020));
     assert(bridge.processPendingMidi(1020) == 2);
-    assert(bridge.processPendingMidi(1369) == 0);
-    assert(bridge.processPendingMidi(1370) == 0); // Active-sensing timeout.
+    assert(bridge.processPendingMidi(1319) == 0);
+    assert(bridge.processPendingMidi(1320) == 0); // 300 ms Active-sensing timeout.
     assert(bridge.droppedPackets() == 0);
     for (uint8_t i = 0; i < 15; ++i)
         assert(bridge.onMidiMessage(0xB0, 7, i, 1400 + i));
