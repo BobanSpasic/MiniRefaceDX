@@ -65,7 +65,7 @@ public:
             for (int s = 0; s < FX_SLOTS; ++s) {
                 FXBase* fx = getInstance((FX_ID)i, s);
                 fx->init(sampleRate, (uint8_t)s);
-                fx->prepare(scratch_[s], FX_SCRATCH_FLOATS, (int)sampleRate);
+                fx->prepare(scratchStorage()[s], FX_SCRATCH_FLOATS, (int)sampleRate);
             }
         }
         setSlot(0, FX_THRU);
@@ -90,7 +90,10 @@ private:
     uint8_t fx_[FX_SLOTS] = {0, 0};
     FXBase* slots_[FX_SLOTS] = {nullptr, nullptr};
 
-    float scratch_[FX_SLOTS][FX_SCRATCH_FLOATS];
+    static float (*scratchStorage())[FX_SCRATCH_FLOATS] {
+        static float buffers[FX_SLOTS][FX_SCRATCH_FLOATS] = {};
+        return buffers;
+    }
 
     // Static pool: one instance per effect type per slot, avoids any
     // allocation when the user switches effect types live.
@@ -106,7 +109,7 @@ private:
     inline void resetSlot(uint8_t slot, FXBase* incoming) {
         uint32_t n = incoming->scratchFootprintFloats();
         if (n > FX_SCRATCH_FLOATS) n = FX_SCRATCH_FLOATS;
-        if (n > 0) memset(scratch_[slot], 0, n * sizeof(float));
+        if (n > 0) memset(scratchStorage()[slot], 0, n * sizeof(float));
     }
 
     inline void setSlot(uint8_t slot, FX_ID id) {
