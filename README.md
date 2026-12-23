@@ -25,7 +25,7 @@ message builders and receive decoders, bulk-block validation, raw voice
 serialization and out-of-order voice-dump assembly are present. The initial
 GPLv3 RDX synthesis core has now been imported under `src/engine/rdx/`, with a
 host smoke-test target and a project-owned single-instance render facade added. It is not yet integrated with MiniDexed, and
-there is no complete semantic voice model or Pi 4 firmware build yet. The initial Linux
+there is no complete MiniDexed hardware integration or Pi 4 firmware build yet. The upstream two-slot effects suite has been imported and connected to the host render path; Pi 4 timing and memory validation remain outstanding. The initial Linux
 host CI run passes all six registered tests; the newer engine-facade test is
 awaiting its first CI result.
 
