@@ -15,3 +15,16 @@ else()
 endif()
 
 add_test(NAME sysex_stream_parser COMMAND sysex_stream_parser_test)
+
+add_executable(reface_dx_sysex_test
+    tests/reface_dx_sysex_test.cpp
+)
+target_compile_features(reface_dx_sysex_test PRIVATE cxx_std_11)
+
+if(MSVC)
+    target_compile_options(reface_dx_sysex_test PRIVATE /W4)
+else()
+    target_compile_options(reface_dx_sysex_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME reface_dx_sysex COMMAND reface_dx_sysex_test)
