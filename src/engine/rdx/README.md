@@ -1,42 +1,26 @@
 # Imported RDX synthesis core
 
-This directory contains the portable four-operator FM engine headers imported
-from PicoFaceDX in PicoVintageSynthCollection, revision
-`37ba4b86e8f3c98a9b56d06ddf47914210ce1625`.
+The four-operator engine and effects processors are imported from PicoFaceDX in PicoVintageSynthCollection, revision 37ba4b86e8f3c98a9b56d06ddf47914210ce1625. Original SPDX and copyright notices are retained. See root LICENSE and docs/THIRD_PARTY_NOTICES.md.
 
-The imported engine files retain their upstream SPDX identifiers and source
-comments. The source is GPL-3.0-or-later. See the repository root `LICENSE`
-and `docs/THIRD_PARTY_NOTICES.md`.
+## Included
 
-## Scope of this initial import
+- Four-operator DSP, all twelve algorithm paths, operator envelopes, pitch envelope, LFO and voice allocator.
+- Shared Reface DX patch/state structures and synthesis constants.
+- Two-slot effect host and all eight effect processors.
+- Portability shims for upstream RAM_HOT attributes.
+- rdx_voice_adapter.h: raw Yamaha voice blocks ↔ packed RDX_Patch, with layout assertions and 7-bit checks.
+- rdx_engine_adapter.h: voice load, live parameter updates, channel-aware note/control/pitch-bend operations and bounded stereo rendering.
 
-- Four-operator voice and operator DSP.
-- Envelopes, pitch envelope and LFO.
-- Voice allocation and the RDX synth facade.
-- Shared patch/state structures and synthesis constants.
-- A portability shim for the upstream RAM_HOT annotation.
-- A raw Yamaha voice-block to packed RDX patch adapter with 7-bit transport validation.
-- A single-instance render/MIDI facade that loads a voice and renders stereo audio blocks.
-- The two-slot Reface DX effect host and all eight effect processors (Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb).
+## Integration constraints
 
-This is an initial source import, not yet the MiniDexed integration. It still
-uses the source engine's global `RDX_State`, configuration constants and
-compiler attributes. The PicoFace-specific UI, USB/DIN MIDI dispatch, flash
-persistence, presets and effects host are not imported in this step.
+The upstream engine still references the singleton RDX_State; only one synthesizer instance is supported. The facade updates the imported engine's voice caches and runs both effect slots after each fixed-size render block. Large effects scratch buffers are held in static storage, not on the audio task stack. The current default build is 44.1 kHz with 64-frame engine blocks; compile-time overrides exist, but alternate rates need dedicated timing and DSP validation.
 
-## Current integration boundary
+The engine adapter currently rejects render lengths that are not multiples of DMA_BUFFER_LEN. The Circle integration must split its callback buffers into those fixed blocks. No render-time allocation is used by the imported effect host.
 
-`rdx_voice_adapter.h` bridges the existing raw 38-byte common and four 28-byte operator payloads into `RDX_Patch`, and back again. Conversion is transactional: malformed 8-bit data is rejected without partially changing the destination. Compile-time size checks guard the packed structure layout. This is a byte-layout bridge only; it does not yet validate individual Yamaha parameter ranges or reserved-field semantics.
+## Remaining work
 
-The imported engine still obtains its working patch and controls through the singleton `RDX_State`. The project-owned `RefaceDxEngine` facade therefore documents and enforces a single-instance integration boundary for now. It loads the raw voice model, refreshes all voice caches, accepts basic note and CC events, and renders interleaved-independent left/right output buffers. Multiple independent synth instances are not supported until state ownership is refactored.
-
-## Required follow-up
-
-- Audit and adapt shared state ownership so the engine can be embedded cleanly
-  in MiniDexed without hidden global-state collisions.
-- Add a project-owned render interface and deterministic patch initialization.
-- Validate parameter ranges and voice layout against Yamaha's Reface DX data.
-- Measure effects CPU and memory cost on the Pi 4; compare against the audio deadline at full polyphony.
-- Run the host smoke test and add deterministic render regression tests.
-- Replace singleton state with explicit per-engine state before supporting multiple instances.
-- Preserve all upstream attribution and mark local modifications.
+- Replace global singleton state with explicit per-instance state if multiple engines are needed.
+- Audit upstream algorithms and parameter curves against Yamaha reference behavior.
+- Measure worst-case Pi 4 CPU time and audio deadline margin with both effect slots active.
+- Integrate with the MiniDexed/Circle audio callback and verify real MIDI hardware.
+- Verify audio and SysEx compatibility against a physical Reface DX.
