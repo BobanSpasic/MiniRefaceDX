@@ -74,6 +74,16 @@ public:
         setSlot(1, FX_THRU);
     }
 
+    void reset() {
+        inputDc_ = RdxDc{};
+        outputDc_ = RdxDc{};
+        for (int s=0;s<FX_SLOTS;++s) {
+            slotDc_[s] = RdxDc{};
+            levelPower_[s] = levelWetPower_[s] = 0.0f;
+            levelGain_[s] = 1.0f;
+        }
+    }
+
     // Processes the interleaved-planar L/R block in place, post voice-mix.
     inline void RAM_HOT(process)(float* left, float* right, uint32_t n) {
         rdx_dc_process(&inputDc_, left, right, n);
