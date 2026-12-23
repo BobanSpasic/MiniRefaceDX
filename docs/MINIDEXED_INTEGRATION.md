@@ -21,6 +21,20 @@ The existing MiniDexed SD-card loader uses standard C file operations (opendir, 
 
 See [the Circle hook guide](MINIDEXED_CIRCLE_HOOKS.md) for the concrete CMiniDexed, CMIDIDevice and ProcessSound integration points.
 
+## Circle bootstrap now present
+
+The repository now tracks the upstream-compatible `circle-stdlib` dependency
+as a pinned submodule. Its nested Circle and Circle-Newlib gitlinks are
+initialized by `scripts/init-circle-submodules.sh`; optional mbedTLS is not
+needed for the initial firmware.
+
+A first `platform/circle` smoke application and Pi 4 build script are present.
+The smoke app mounts the SD card through `CStdlibAppStdio`, initializes the
+portable runtime, sends a test note, renders one stereo block and checks that
+the output is finite. This validates the Circle/Newlib build integration when
+the cross-toolchain is available, but it does not yet connect physical audio
+or MIDI.
+
 ## Circle work still outstanding
 
 1. Add RefaceDxRuntime to CMiniDexed lifetime, with static/member storage.
@@ -29,6 +43,10 @@ See [the Circle hook guide](MINIDEXED_CIRCLE_HOOKS.md) for the concrete CMiniDex
 4. Queue SysEx responses for the MIDI transmit task; do not perform USB/DIN writes in audio context.
 5. Create the voice/system directory on the SD card and connect the file store.
 6. Bind RefaceDxEditor pages to the original display, buttons and encoder.
-7. Build and boot on Pi 4; measure worst-case render time with eight voices and both effects slots.
+7. Replace the smoke-only kernel with the full Pi 4 application, boot it on hardware and measure worst-case render time with eight voices and both effects slots.
 
-The repository currently has a host build only. It does not yet contain the Circle application, the actual Circle callback glue or a firmware target.
+The repository now contains a Circle smoke firmware target, but not the final
+Circle synthesizer application. No successful Pi 4 cross-build or hardware
+boot has yet been recorded. Actual audio DMA, MIDI device callback glue,
+SysEx transmit routing and MiniDexed screen/button integration remain
+outstanding.
