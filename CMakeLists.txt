@@ -50,3 +50,5 @@ minirefacedx_test(reface_dx_audio_adapter_test
     tests/reface_dx_audio_adapter_test.cpp reface_dx_audio_adapter)
 minirefacedx_test(reface_dx_runtime_test
     tests/reface_dx_runtime_test.cpp reface_dx_runtime)
+minirefacedx_test(reface_dx_editor_test
+    tests/reface_dx_editor_test.cpp reface_dx_editor)
