@@ -5,6 +5,7 @@ The platform boundary is designed to keep Circle classes out of the portable eng
 ## Available pieces
 
 - RefaceDxRuntime: owns the single engine, audio adapter, MIDI/SysEx adapter, voice file store and system settings store.
+- RefaceDxCircleBridge: callback-facing wrapper for MIDI input, same-device/cable SysEx replies, Active Sensing and audio rendering.
 - RefaceDxEngine: fixed-block stereo render and MIDI-facing synthesis facade.
 - RefaceDxAudioAdapter: converts planar stereo engine buffers into interleaved stereo or mono float buffers for MiniDexed's PCM conversion path.
 - RefaceDxMidiAdapter: consumes MIDI channel messages and incremental SysEx bytes, including MIDI Control Mode and Active Sensing.
