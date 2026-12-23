@@ -158,7 +158,7 @@ void CKernel::handleMIDIPacket(unsigned cable, const u8* packet,
         return;
     }
 
-    if (packet[0] >= 0x80 && packet[0] < 0xF0)
+    if (packet[0] >= 0x80 && packet[0] < 0xF0 && length >= 2)
     {
         (void) m_Bridge.onMidiMessage(
             packet[0], packet[1], length >= 3 ? packet[2] : 0, nowMs);
