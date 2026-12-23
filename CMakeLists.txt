@@ -42,3 +42,5 @@ minirefacedx_test(rdx_engine_adapter_test
     tests/rdx_engine_adapter_test.cpp rdx_engine_adapter)
 minirefacedx_test(reface_dx_audio_adapter_test
     tests/reface_dx_audio_adapter_test.cpp reface_dx_audio_adapter)
+minirefacedx_test(reface_dx_runtime_test
+    tests/reface_dx_runtime_test.cpp reface_dx_runtime)
