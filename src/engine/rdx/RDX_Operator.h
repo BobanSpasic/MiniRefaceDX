@@ -46,15 +46,16 @@ public:
     inline void gate(bool on) { env_.gate(on); }
 
     inline float __attribute__((always_inline, hot)) RAM_HOT(compute)(float inputPhaseOffset, float phaseModSemitones = 0.f) {
-        if (!params_.enable) return 0.f;
         if (params_.fbType && fbAcc_ < 0.f) fbAcc_ = -fbAcc_;
         fbFilter_ += fbLpCoef_ * (fbAcc_ - fbFilter_);
-        float lookupPhase = wrap01(phase_ + inputPhaseOffset + fbFilter_ * fbScale_ );
-        // Apply PEG/LFO/pitch modulation as a frequency ratio, then wrap in
-        // both directions. A single subtraction fails for high fixed-mode rates.
+        const float lookupPhase = wrap01(phase_ + inputPhaseOffset + fbFilter_ * fbScale_);
         phase_ = wrap01(phase_ + phaseInc_ * semitonesToRatio(phaseModSemitones));
-        fbAcc_  = sin01(lookupPhase);
-        return fbAcc_ * outGain_ * env_.processAEG();
+        fbAcc_ = sin01(lookupPhase);
+        // Always advance the envelope, even while muted/disabled. Otherwise a
+        // disabled operator can remain logically active forever after note-off.
+        const float envelope = env_.processAEG();
+        const float sample = fbAcc_ * outGain_ * envelope;
+        return params_.enable ? sample : 0.0f;
     }
 
     inline void setFrequency(float baseHz) {
