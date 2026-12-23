@@ -26,3 +26,5 @@ minirefacedx_test(rdx_engine_smoke_test
     tests/rdx_engine_smoke_test.cpp rdx_engine_smoke)
 minirefacedx_test(rdx_voice_adapter_test
     tests/rdx_voice_adapter_test.cpp rdx_voice_adapter)
+minirefacedx_test(rdx_engine_adapter_test
+    tests/rdx_engine_adapter_test.cpp rdx_engine_adapter)
