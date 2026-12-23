@@ -42,7 +42,13 @@ public:
 class RefaceDxSysExHandler {
 public:
     explicit RefaceDxSysExHandler(rdx::RefaceDxEngine& engine)
-        : engine_(engine), system_{}, systemLoaded_(false) {}
+        : engine_(engine), system_{}, systemLoaded_(false) {
+        system_.bytes[0x06] = 1;  // Local control on
+        system_.bytes[0x07] = 0x40; // Master transpose center
+        system_.bytes[0x0A] = 32; // Midrange LCD contrast
+        system_.bytes[0x0C] = 1;  // Auto power-off on
+        system_.bytes[0x0D] = 1;  // Speaker output on
+    }
 
     SysExHandlerStatus handle(const uint8_t* message, size_t length,
                               SysExOutput& output) {
@@ -122,6 +128,7 @@ public:
                 return SysExHandlerStatus::InvalidMessage;
             if (sameAddress(address, kSystemCommonAddress)) {
                 if (!systemLoaded_) return SysExHandlerStatus::EngineNotReady;
+                if (!validateSystemData(system_)) return SysExHandlerStatus::InvalidMessage;
                 uint8_t response[13 + kSystemDataSize];
                 size_t responseLength = 0;
                 const Status status = buildBulkDump(
