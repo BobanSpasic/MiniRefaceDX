@@ -30,9 +30,9 @@ CStdlibApp::TShutdownMode CKernel::Run()
 
     m_Runtime.onMidiMessage(0x90, 60, 100);
 
-    float audio[2 * 64] = {};
+    float audio[2 * 192] = {};
     const minirefacedx::rdx::EngineStatus status =
-        m_Runtime.renderStereo(audio, 64);
+        m_Runtime.renderStereo(audio, 192);
 
     m_Runtime.onMidiMessage(0x80, 60, 0);
 
@@ -44,7 +44,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
     }
 
     float peak = 0.0f;
-    for (unsigned i = 0; i < 128; ++i)
+    for (unsigned i = 0; i < 384; ++i)
     {
         if (!std::isfinite(audio[i]))
         {
@@ -57,7 +57,14 @@ CStdlibApp::TShutdownMode CKernel::Run()
     }
 
     mLogger.Write(GetKernelName(), LogNotice,
-                  "Reface DX engine rendered 64 stereo frames; peak=%f", peak);
+                  "Reface DX engine rendered 192 stereo frames; peak=%f", peak);
+    if (peak <= 1.0e-7f)
+    {
+        mLogger.Write(GetKernelName(), LogPanic,
+                      "Reface DX smoke voice produced silence");
+        return ShutdownHalt;
+    }
+
     mLogger.Write(GetKernelName(), LogNotice,
                   "Smoke test complete. Audio hardware and MIDI glue are not yet connected");
 
