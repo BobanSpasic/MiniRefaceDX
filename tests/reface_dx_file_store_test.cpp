@@ -67,7 +67,7 @@ int main() {
     FILE* good = std::fopen(path, "rb");
     FILE* saved = std::fopen(backup, "wb");
     assert(good != 0 && saved != 0);
-    uint8_t copy[reface_dx::kVoiceFileSize];
+    uint8_t copy[kVoiceFileSize];
     assert(std::fread(copy, 1, sizeof(copy), good) == sizeof(copy));
     assert(std::fwrite(copy, 1, sizeof(copy), saved) == sizeof(copy));
     std::fclose(good); std::fclose(saved);
