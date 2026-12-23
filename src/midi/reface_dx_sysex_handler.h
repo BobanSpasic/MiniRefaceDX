@@ -190,6 +190,7 @@ public:
     void resetReceive() { assembler_.reset(); }
     bool hasSystemData() const { return systemLoaded_; }
     uint8_t receiveChannel() const { return system_.bytes[0x01]; }
+    bool midiControlEnabled() const { return systemLoaded_ && system_.bytes[0x0E] != 0; }
 
 private:
     class SinkAdapter : public VoiceDumpSink {
