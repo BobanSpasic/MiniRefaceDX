@@ -57,14 +57,17 @@ scripts/build-circle-pi4.sh
 ```
 
 The script configures circle-stdlib for Pi 4, builds Circle/Newlib libraries,
-and builds the current Circle smoke application in `platform/circle`.
+and builds the current Circle application in `platform/circle`.
 
-The smoke application initializes the portable Reface DX runtime, sends a
-test note through the engine, renders one 64-frame stereo block and checks the
-samples for finite values. It is a toolchain/runtime integration milestone,
-not the finished synthesizer: physical audio DMA, USB/DIN MIDI callbacks,
-SysEx transmission, original MiniDexed UI wiring and full Circle application
-integration remain to be implemented and tested.
+The Circle application mounts the SD card through `CStdlibAppStdio`, initializes
+the portable runtime, uses Circle's PWM sound queue for stereo PCM output,
+accepts class-compliant USB MIDI packets, reassembles fragmented SysEx through
+the bounded bridge and sends queued Yamaha replies back through the same USB
+MIDI device. Audio rendering is performed in the application loop and the
+Circle DMA driver consumes the PCM queue; the engine is not called from the
+DMA interrupt. The app currently supports one USB MIDI device and PWM output.
+DIN MIDI, original MiniDexed display/button integration, cross-build/boot
+validation and physical Reface DX tests remain outstanding.
 
 ## Why these are the selected modules
 
