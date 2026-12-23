@@ -232,6 +232,10 @@ public:
         }
         if (std::ferror(file) != 0 || midi_.isReceivingSysEx()) ok = false;
         if (ok && voiceChanged) ok = saveCurrentProgram();
+        if (ok) {
+            reface_dx::SystemData system;
+            if (midi_.copySystemData(system)) ok = saveSystemSettings();
+        }
         std::fclose(file);
         midi_.resetReceive();
         return ok && recognized;
