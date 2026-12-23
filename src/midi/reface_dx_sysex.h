@@ -31,6 +31,23 @@ struct Address {
     uint8_t low;
 };
 
+/* Bulk block addresses and payload sizes from Yamaha's Reface DX data table. */
+static const Address kSystemCommonAddress = {0x00, 0x00, 0x00};
+static const Address kVoiceBulkHeaderAddress = {0x0E, 0x0F, 0x00};
+static const Address kVoiceCommonAddress = {0x30, 0x00, 0x00};
+static const Address kVoiceBulkFooterAddress = {0x0F, 0x0F, 0x00};
+static const size_t kSystemCommonDataSize = 32;
+static const size_t kVoiceCommonDataSize = 38;
+static const size_t kVoiceOperatorDataSize = 28;
+
+inline bool voiceOperatorAddress(uint8_t operatorIndex, Address& address) {
+    if (operatorIndex > 3) return false;
+    address.high = 0x31;
+    address.mid = operatorIndex;
+    address.low = 0x00;
+    return true;
+}
+
 enum class MessageKind {
     ParameterChange,
     BulkDump,
