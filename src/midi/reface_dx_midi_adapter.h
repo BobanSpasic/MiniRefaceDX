@@ -41,6 +41,7 @@ public:
         : engine_(engine), output_(output), store_(store),
           sysexHandler_(engine), parser_(*this),
           lastSysExStatus_(SysExHandlerStatus::Ignored), receiveChannel_(0),
+          midiControlEnabled_(false),
           lastParserError_(static_cast<SysExSink::Error>(-1)) {}
 
     void setReceiveChannel(uint8_t channel) {
@@ -68,6 +69,8 @@ public:
         case 0x90:
             return mapEngine(engine_.noteOn(channel, data1, data2));
         case 0xB0:
+            if (data1 >= 80 && data1 <= 119 && !midiControlEnabled_)
+                return MidiAdapterStatus::Ok;
             if (data1 == 120)
                 return mapEngine(engine_.allSoundOff(channel));
             if (data1 == 121)
@@ -116,6 +119,7 @@ public:
         lastSysExStatus_ = sysexHandler_.handle(frame, length + 2, output_);
         if (sysexHandler_.hasSystemData()) {
             receiveChannel_ = sysexHandler_.receiveChannel();
+            midiControlEnabled_ = sysexHandler_.midiControlEnabled();
             engine_.setReceiveChannel(receiveChannel_);
         }
     }
@@ -158,6 +162,7 @@ private:
     SysExStreamParser<128> parser_;
     SysExHandlerStatus lastSysExStatus_;
     uint8_t receiveChannel_;
+    bool midiControlEnabled_;
     SysExSink::Error lastParserError_;
 };
 
