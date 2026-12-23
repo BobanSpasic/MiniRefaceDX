@@ -9,15 +9,16 @@
 
 ## 2. Engine provenance and source audit
 
-Candidate: PicoFaceDX in [PicoVintageSynthCollection](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX), derived from [RDX-Reface-DX-emu](https://github.com/copych/RDX-Reface-DX-emu).
+Candidate: PicoFaceDX in [PicoVintageSynthCollection](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX), derived from [RDX-Reface-DX-emu](https://github.com/copych/RDX-Reface-DX-emu). The project has confirmation that the candidate engine is GPLv3, and MiniRefaceDX now includes the GPLv3 license text.
 
-Before importing source:
-- Confirm the original RDX engine's copyright and licence with its author.
-- Review PicoFaceDX's source headers and attribution requirements file by file.
-- Identify code that is specific to RP2350, Arduino/ESP32, Pico SDK, or the source project's UI and persistence.
-- Keep a provenance record for every imported or adapted file.
+Before and during the source port:
+- Review source headers and attribution requirements file by file.
+- Identify code specific to RP2350, Arduino/ESP32, Pico SDK, and the source project's UI, MIDI dispatch and persistence.
+- Port the portable `dx_engine` layer first; do not carry over the PicoFace instrument adapter or board-specific glue.
+- Keep a provenance record for every imported or adapted file, including source path, upstream revision and local modifications.
+- Verify factory presets and other bundled assets separately; the engine license confirmation does not automatically cover them.
 
-No source code from the candidate engine is included until those checks are complete.
+Engine source import may now proceed under GPLv3, subject to the source audit and asset-specific checks above.
 
 ## 3. Portable synthesis core
 
