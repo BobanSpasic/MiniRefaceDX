@@ -18,9 +18,19 @@ public:
     inline void init() {
         for (auto& op : ops_) { op.reset(); }
         peg_.reset();
+        hasPreviousNote_ = false;
+        gate_ = false;
+        sustained_ = false;
+        active_ = false;
+        justAllocated_ = false;
+        portamentoPos_ = 1.0f;
+        portamentoInc_ = 0.0f;
+        currentNoteSemitone_ = 0.0f;
+        noteOnBaseNote_ = 0.0f;
     }
 
 inline void noteOn(uint8_t note, uint8_t vel) {
+    const bool hasPreviousNote = hasPreviousNote_;
     note_ = note; velocity_ = vel; active_ = true;
     const float noteTarget = float(note) + patch_.common.transpose - 64.f;
     const bool monoMode   = (patch_.common.monoPoly != RDX_MODE_POLY);
@@ -28,12 +38,14 @@ inline void noteOn(uint8_t note, uint8_t vel) {
     const bool overlapping = gate_;
     bool doRetrig = false; bool doGlide  = false;
     if (monoMode) {
-        if (overlapping) { doGlide  = monoMode; doRetrig = false; }
-        else { doGlide  = monoFull  ; doRetrig = true ; }
+        if (overlapping) { doGlide = hasPreviousNote; doRetrig = !doGlide; }
+        else { doGlide = monoFull && hasPreviousNote; doRetrig = true; }
     } else { doRetrig = true; doGlide  = false; }
     if (doGlide ) {
         portamentoStartNote_  = currentNoteSemitone_; portamentoTargetNote_ = noteTarget;
-        portamentoPos_        = 0.f; portamentoInc_        = 1.f / (ctl_.portaTimeS * (float)sampleRate_);
+        portamentoPos_        = 0.f;
+        portamentoInc_        = ctl_.portaTimeS > 0.0f
+            ? 1.0f / (ctl_.portaTimeS * (float)sampleRate_) : 1.0f;
     } else {
         portamentoStartNote_  = noteTarget; portamentoTargetNote_ = noteTarget;
         portamentoPos_        = 1.f; portamentoInc_        = 0.f;
@@ -52,6 +64,7 @@ inline void noteOn(uint8_t note, uint8_t vel) {
         for (int i = 0; i < 4; ++i) { ops_[i].reset(); ops_[i].setParams(noteTarget, vel, baseHz); ops_[i].gate(true); }
     }
     gate_ = true; sustained_ = false; justAllocated_ = false;
+    hasPreviousNote_ = true;
 }
 
 inline void setJustAllocated() { justAllocated_ = true; }
@@ -183,7 +196,8 @@ private:
     float portamentoStartNote_  = 0.f; float portamentoTargetNote_ = 0.f;
     float portamentoPos_        = 1.f; float portamentoInc_        = 0.f;
     float noteOnBaseNote_       = 0.f; float currentNoteSemitone_ = 0.0f;
-    bool justAllocated_         = false; float sampleRate_ = (float)SAMPLE_RATE;
+    bool justAllocated_         = false; bool hasPreviousNote_ = false;
+    float sampleRate_ = (float)SAMPLE_RATE;
     RDX_Operator ops_[4] = { RDX_Operator(0), RDX_Operator(1), RDX_Operator(2), RDX_Operator(3) };
     RDX_PEG             peg_;
     RDX_Patch&          patch_          = RDX_State::getState().workingPatch;
