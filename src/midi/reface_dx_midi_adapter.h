@@ -42,7 +42,8 @@ public:
         : engine_(engine), output_(output), store_(store),
           sysexHandler_(engine), parser_(*this),
           lastSysExStatus_(SysExHandlerStatus::Ignored), receiveChannel_(0),
-          midiControlEnabled_(false),
+          midiControlEnabled_(false), activeSensing_(false),
+          currentTimeMs_(0), lastActivityMs_(0),
           lastParserError_(static_cast<SysExSink::Error>(-1)) {}
 
     void setReceiveChannel(uint8_t channel) {
@@ -51,11 +52,30 @@ public:
         engine_.setReceiveChannel(channel);
     }
 
-    void feedMidiByte(uint8_t byte) { parser_.feed(byte); }
+    void setClockMs(uint32_t nowMs) { currentTimeMs_ = nowMs; }
+
+    void feedMidiByte(uint8_t byte) {
+        parser_.feed(byte);
+        markMidiActivity();
+    }
 
     void feedMidiBytes(const uint8_t* bytes, size_t length) {
         parser_.feed(bytes, length);
+        if (length != 0) markMidiActivity();
     }
+
+    bool pollActiveSensing(uint32_t nowMs) {
+        currentTimeMs_ = nowMs;
+        if (!activeSensing_ ||
+            static_cast<uint32_t>(nowMs - lastActivityMs_) < 350)
+            return false;
+        activeSensing_ = false;
+        const uint8_t channel = receiveChannel_ == 16 ? 0 : receiveChannel_;
+        engine_.allSoundOff(channel);
+        return true;
+    }
+
+    bool activeSensingEnabled() const { return activeSensing_; }
 
     MidiAdapterStatus onMidiMessage(uint8_t status, uint8_t data1,
                                     uint8_t data2 = 0) {
@@ -63,6 +83,7 @@ public:
             data1 > 0x7F || data2 > 0x7F)
             return MidiAdapterStatus::InvalidMessage;
 
+        markMidiActivity();
         const uint8_t channel = status & 0x0F;
         switch (status & 0xF0) {
         case 0x80:
@@ -109,6 +130,7 @@ public:
     SysExSink::Error lastParserError() const { return lastParserError_; }
 
     void onSysEx(const uint8_t* payload, size_t length) override {
+        markMidiActivity();
         if (payload == 0 || length > 128) {
             lastSysExStatus_ = SysExHandlerStatus::InvalidMessage;
             return;
@@ -125,7 +147,13 @@ public:
         }
     }
 
-    void onRealtime(uint8_t) override {
+    void onRealtime(uint8_t status) override {
+        if (status == 0xFE) {
+            activeSensing_ = true;
+            lastActivityMs_ = currentTimeMs_;
+        } else if (activeSensing_) {
+            lastActivityMs_ = currentTimeMs_;
+        }
         // Timing clock is not used by the free-running RDX LFO engine.
     }
 
@@ -134,6 +162,10 @@ public:
     }
 
 private:
+    void markMidiActivity() {
+        if (activeSensing_) lastActivityMs_ = currentTimeMs_;
+    }
+
     static MidiAdapterStatus mapEngine(rdx::EngineStatus status) {
         if (status == rdx::EngineStatus::Ok) return MidiAdapterStatus::Ok;
         if (status == rdx::EngineStatus::InvalidArgument ||
@@ -164,6 +196,9 @@ private:
     SysExHandlerStatus lastSysExStatus_;
     uint8_t receiveChannel_;
     bool midiControlEnabled_;
+    bool activeSensing_;
+    uint32_t currentTimeMs_;
+    uint32_t lastActivityMs_;
     SysExSink::Error lastParserError_;
 };
 
