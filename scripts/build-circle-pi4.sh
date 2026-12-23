@@ -31,5 +31,5 @@ fi
 make -C circle-stdlib -j"$JOBS"
 make -C platform/circle -j"$JOBS"
 
-echo "Circle Pi 4 smoke firmware built:"
+echo "Circle Pi 4 firmware built:"
 find platform/circle -maxdepth 1 -type f \( -name '*.img' -o -name '*.elf' \) -print
