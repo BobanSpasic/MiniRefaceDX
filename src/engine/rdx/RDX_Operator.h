@@ -50,11 +50,9 @@ public:
         if (params_.fbType && fbAcc_ < 0.f) fbAcc_ = -fbAcc_;
         fbFilter_ += fbLpCoef_ * (fbAcc_ - fbFilter_);
         float lookupPhase = wrap01(phase_ + inputPhaseOffset + fbFilter_ * fbScale_ );
-        if (phaseModSemitones != 0.0f)
-            phase_ += phaseInc_ * semitonesToRatio(phaseModSemitones);
-        else
-            phase_ += phaseInc_;
-        if(phase_>1.0f) phase_ -= 1.0f;
+        // Apply PEG/LFO/pitch modulation as a frequency ratio, then wrap in
+        // both directions. A single subtraction fails for high fixed-mode rates.
+        phase_ = wrap01(phase_ + phaseInc_ * semitonesToRatio(phaseModSemitones));
         fbAcc_  = sin01(lookupPhase);
         return fbAcc_ * outGain_ * env_.processAEG();
     }
