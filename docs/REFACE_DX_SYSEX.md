@@ -80,7 +80,6 @@ Implemented:
 - Device number, address and 7-bit data validation.
 
 Not yet implemented:
-- Dump-request builder (same framing family, distinct command nibble).
 - Parameter-change / dump / request receive decoders.
 - Block allow-list and complete voice-dump assembler.
 - Parameter address metadata and value-range validation.
