@@ -10,6 +10,7 @@
 
 #include "reface_dx_audio_adapter.h"
 #include "reface_dx_file_store.h"
+#include "reface_dx_system_store.h"
 
 namespace minirefacedx {
 namespace platform {
@@ -20,19 +21,38 @@ public:
     explicit RefaceDxRuntime(reface_dx::SysExOutput& output,
                              const char* voiceDirectory = "/reface/voice")
         : engine_(), audio_(engine_), store_(voiceDirectory),
-          midi_(engine_, output, &store_), currentProgram_(0),
-          initialized_(false), storageReady_(false) {}
+          systemStore_(voiceDirectory), midi_(engine_, output, &store_),
+          currentProgram_(0), initialized_(false),
+          voiceStorageReady_(false), systemStorageReady_(false) {}
 
     bool initialize() {
         reface_dx::VoiceData voice;
         if (store_.loadProgram(0, 0, voice)) {
-            storageReady_ = true;
+            voiceStorageReady_ = true;
         } else {
             makeDefaultVoice(voice);
-            storageReady_ = store_.saveProgram(0, 0, voice);
+            voiceStorageReady_ = store_.saveProgram(0, 0, voice);
         }
         if (engine_.loadVoice(voice) != rdx::EngineStatus::Ok)
             return false;
+
+        reface_dx::SystemData system;
+        if (!systemStore_.load(system)) {
+            reface_dx::makeDefaultSystemData(system);
+            systemStorageReady_ = systemStore_.save(system);
+        } else {
+            systemStorageReady_ = true;
+        }
+        uint8_t systemDump[13 + reface_dx::kSystemDataSize];
+        size_t systemDumpLength = 0;
+        if (reface_dx::buildBulkDump(0, reface_dx::kSystemCommonAddress,
+                system.bytes, reface_dx::kSystemDataSize, systemDump,
+                sizeof(systemDump), systemDumpLength) != reface_dx::Status::Ok)
+            return false;
+        midi_.feedMidiBytes(systemDump, systemDumpLength);
+        if (midi_.lastSysExStatus() != reface_dx::SysExHandlerStatus::SystemDataLoaded)
+            return false;
+
         currentProgram_ = 0;
         initialized_ = true;
         return true;
@@ -70,7 +90,41 @@ public:
         midi_.feedMidiBytes(bytes, length);
     }
 
-    void setReceiveChannel(uint8_t channel) { midi_.setReceiveChannel(channel); }
+    bool setReceiveChannel(uint8_t channel) {
+        if (!initialized_ || channel > 16) return false;
+        const uint8_t value = channel;
+        uint8_t message[16];
+        size_t length = 0;
+        if (reface_dx::buildParameterChange(0, {0x00,0x00,0x01},
+                &value, 1, message, sizeof(message), length) != reface_dx::Status::Ok)
+            return false;
+        midi_.feedMidiBytes(message, length);
+        return midi_.lastSysExStatus() == reface_dx::SysExHandlerStatus::ParameterApplied;
+    }
+
+    bool setMidiControlEnabled(bool enabled) {
+        if (!initialized_) return false;
+        const uint8_t value = enabled ? 1 : 0;
+        uint8_t message[16];
+        size_t length = 0;
+        if (reface_dx::buildParameterChange(0, {0x00,0x00,0x0E},
+                &value, 1, message, sizeof(message), length) != reface_dx::Status::Ok)
+            return false;
+        midi_.feedMidiBytes(message, length);
+        return midi_.lastSysExStatus() == reface_dx::SysExHandlerStatus::ParameterApplied;
+    }
+
+    bool copySystemSettings(reface_dx::SystemData& destination) const {
+        return initialized_ && midi_.copySystemData(destination);
+    }
+
+    bool saveSystemSettings() {
+        if (!initialized_) return false;
+        reface_dx::SystemData system;
+        if (!midi_.copySystemData(system)) return false;
+        systemStorageReady_ = systemStore_.save(system);
+        return systemStorageReady_;
+    }
 
     bool selectProgram(uint8_t program) {
         if (!initialized_ || program > 31) return false;
@@ -87,7 +141,7 @@ public:
         if (!initialized_) return false;
         const reface_dx::MidiAdapterStatus status =
             midi_.saveCurrentProgram(currentProgram_);
-        if (status == reface_dx::MidiAdapterStatus::Ok) storageReady_ = true;
+        if (status == reface_dx::MidiAdapterStatus::Ok) voiceStorageReady_ = true;
         return status == reface_dx::MidiAdapterStatus::Ok;
     }
 
@@ -99,7 +153,7 @@ public:
         if (!store_.saveProgram(program / 8, program % 8, voice))
             return false;
         currentProgram_ = program;
-        storageReady_ = true;
+        voiceStorageReady_ = true;
         return true;
     }
 
@@ -109,7 +163,7 @@ public:
     }
 
     uint8_t currentProgram() const { return currentProgram_; }
-    bool storageReady() const { return storageReady_; }
+    bool storageReady() const { return voiceStorageReady_ && systemStorageReady_; }
     bool isInitialized() const { return initialized_; }
     rdx::RefaceDxEngine& engine() { return engine_; }
 
@@ -143,10 +197,12 @@ private:
     rdx::RefaceDxEngine engine_;
     RefaceDxAudioAdapter audio_;
     RefaceDxFileProgramStore store_;
+    RefaceDxSystemFileStore systemStore_;
     reface_dx::RefaceDxMidiAdapter midi_;
     uint8_t currentProgram_;
     bool initialized_;
-    bool storageReady_;
+    bool voiceStorageReady_;
+    bool systemStorageReady_;
 };
 
 } // namespace minidexed
