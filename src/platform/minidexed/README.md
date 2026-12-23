@@ -10,6 +10,7 @@ The platform boundary is designed to keep Circle classes out of the portable eng
 - RefaceDxMidiAdapter: consumes MIDI channel messages and incremental SysEx bytes, including MIDI Control Mode and Active Sensing.
 - CallbackSysExOutput and RefaceDxSysExTxQueue: defer replies to the MIDI transmit task while preserving device/cable routing.
 - RefaceDxFileProgramStore and RefaceDxSystemFileStore: newlib/FAT-compatible persistence for 4 banks × 8 programs and system settings.
+- RefaceDxRuntime: import concatenated Yamaha .syx voice/system dumps and export one voice, a program range or system settings.
 - RefaceDxEditor: parameter/menu model for voice common/name, operators 1–4, effects 1–2 and system settings.
 
 Voice files are named B0P0.rdxv through B3P7.rdxv. System settings are stored in system.rdxs. Both stores use versioned CRC-protected formats and require the root directory to exist on the mounted SD card.
