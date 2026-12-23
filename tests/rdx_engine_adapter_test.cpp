@@ -18,6 +18,12 @@ static RDX_Patch makeTestPatch() {
     patch.common.algorithm = 0;
     patch.common.lfoWave = 0;
     patch.common.lfoSpeed = 0;
+    patch.common.effects[0][0] = FX_DISTORTION;
+    patch.common.effects[0][1] = 80;
+    patch.common.effects[0][2] = 96;
+    patch.common.effects[1][0] = FX_CHORUS;
+    patch.common.effects[1][1] = 72;
+    patch.common.effects[1][2] = 64;
     for (size_t op = 0; op < 4; ++op) {
         patch.ops[op].enable = 1;
         patch.ops[op].egRate[0] = 127;
@@ -71,6 +77,16 @@ int main() {
     reface_dx::VoiceData exported{};
     assert(engine.copyVoice(exported) == rdx::EngineStatus::Ok);
     assert(exported.common[0x10] == 1);
+    const uint8_t reverbType[] = {FX_REVERB};
+    assert(engine.applyParameterChange({0x30,0x00,0x1D},
+                                       reverbType, 1) == rdx::EngineStatus::Ok);
+    float fxLeft[64] = {};
+    float fxRight[64] = {};
+    assert(engine.render(fxLeft, fxRight, 64) == rdx::EngineStatus::Ok);
+    for (size_t i = 0; i < 64; ++i) {
+        assert(std::isfinite(fxLeft[i]));
+        assert(std::isfinite(fxRight[i]));
+    }
 
     // MIDI events on a non-selected receive channel are safely ignored.
     engine.setReceiveChannel(2);
