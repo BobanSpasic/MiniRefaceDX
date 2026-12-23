@@ -44,6 +44,20 @@ int main() {
                                      reserved, 1) == ParameterStatus::UnsupportedAddress);
 
     for (size_t i = 0x19; i <= 0x1C; ++i) voice.common[i] = 0x40;
+    Address ccAddress = {0,0,0};
+    uint8_t ccValue = 0;
+    assert(mapRefaceDxControlChange(80, 11, ccAddress, ccValue) ==
+           ControlChangeMapStatus::Mapped);
+    assert(ccAddress.high == 0x30 && ccAddress.low == 0x10 && ccValue == 0);
+    assert(mapRefaceDxControlChange(80, 12, ccAddress, ccValue) ==
+           ControlChangeMapStatus::Mapped && ccValue == 1);
+    assert(mapRefaceDxControlChange(87, 64, ccAddress, ccValue) ==
+           ControlChangeMapStatus::Mapped && ccAddress.high == 0x31 &&
+           ccAddress.mid == 0 && ccAddress.low == 0x14 && ccValue == 1);
+    assert(mapRefaceDxControlChange(88, 63, ccAddress, ccValue) ==
+           ControlChangeMapStatus::Mapped && ccValue == 0);
+    assert(mapRefaceDxControlChange(89, 32, ccAddress, ccValue) ==
+           ControlChangeMapStatus::InvalidValue);
     assert(validateVoiceData(voice));
     VoiceData invalidVoice = voice;
     invalidVoice.common[0x10] = 12;
