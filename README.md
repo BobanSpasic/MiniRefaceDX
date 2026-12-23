@@ -51,8 +51,8 @@ Host build:
 
 ```sh
 cmake -S . -B build
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+cmake --build build -- -j4
+cd build && ctest --output-on-failure
 ```
 
 The host build is not a Circle firmware build.
