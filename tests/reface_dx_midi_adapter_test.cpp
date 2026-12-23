@@ -71,6 +71,48 @@ int main() {
     assert(store.loadedBank == 2 && store.loadedSlot == 1);
     assert(engine.isReady());
 
+    assert(midi.sendCurrentVoiceDump(2));
+    assert(output.messages.size() == 7);
+    for (size_t i = 0; i < output.messages.size(); ++i)
+        assert(validateBulkDump(&output.messages[i][0],
+                                output.messages[i].size()) == Status::Ok);
+    output.messages.clear();
+
+    assert(midi.requestVoiceDump(2));
+    assert(output.messages.size() == 1 &&
+           classify(&output.messages[0][0], output.messages[0].size()) ==
+               MessageKind::DumpRequest);
+    output.messages.clear();
+
+    assert(midi.requestParameter(2, {0x30,0x00,0x10}));
+    assert(output.messages.size() == 1 &&
+           classify(&output.messages[0][0], output.messages[0].size()) ==
+               MessageKind::ParameterRequest);
+    output.messages.clear();
+
+    const uint8_t parameterValue[] = {3};
+    assert(midi.sendParameterChange(2, {0x30,0x00,0x10},
+                                    parameterValue, 1));
+    assert(output.messages.size() == 1 &&
+           classify(&output.messages[0][0], output.messages[0].size()) ==
+               MessageKind::ParameterChange);
+    output.messages.clear();
+
+    SystemData system;
+    makeDefaultSystemData(system);
+    uint8_t systemDump[64];
+    size_t systemDumpLength = 0;
+    assert(buildBulkDump(0, kSystemCommonAddress, system.bytes,
+                         kSystemDataSize, systemDump, sizeof(systemDump),
+                         systemDumpLength) == Status::Ok);
+    midi.feedMidiBytes(systemDump, systemDumpLength);
+    assert(midi.lastSysExStatus() == SysExHandlerStatus::SystemDataLoaded);
+    assert(midi.sendSystemDump(2));
+    assert(output.messages.size() == 1 &&
+           validateBulkDump(&output.messages[0][0],
+                            output.messages[0].size()) == Status::Ok);
+    output.messages.clear();
+
     assert(midi.onMidiMessage(0x90, 60, 100) == MidiAdapterStatus::Ok);
     assert(midi.onMidiMessage(0xE0, 0, 64) == MidiAdapterStatus::Ok);
     assert(midi.onMidiMessage(0xB0, 1, 64) == MidiAdapterStatus::Ok);
