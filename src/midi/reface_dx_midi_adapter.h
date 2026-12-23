@@ -60,6 +60,10 @@ public:
     }
 
     void feedMidiBytes(const uint8_t* bytes, size_t length) {
+        if (bytes == 0 && length != 0) {
+            lastParserError_ = SysExSink::UnexpectedStatus;
+            return;
+        }
         parser_.feed(bytes, length);
         if (length != 0) markMidiActivity();
     }
