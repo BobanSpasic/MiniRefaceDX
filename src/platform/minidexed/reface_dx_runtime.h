@@ -231,8 +231,7 @@ public:
             }
         }
         if (std::ferror(file) != 0 || midi_.isReceivingSysEx()) ok = false;
-        if (ok && voiceChanged && importedVoices == 0)
-            ok = saveCurrentProgram();
+        if (ok && voiceChanged) ok = saveCurrentProgram();
         std::fclose(file);
         midi_.resetReceive();
         return ok && recognized;
@@ -248,7 +247,9 @@ public:
         const reface_dx::Status status =
             reface_dx::emitVoiceDump(deviceNumber, voice, sink);
         const bool closed = std::fclose(file) == 0;
-        return status == reface_dx::Status::Ok && closed && sink.ok();
+        const bool success = status == reface_dx::Status::Ok && closed && sink.ok();
+        if (!success) std::remove(path);
+        return success;
     }
 
     bool exportSystemSysEx(const char* path, uint8_t deviceNumber = 0) {
@@ -265,6 +266,7 @@ public:
         if (file == 0) return false;
         const bool written = std::fwrite(message, 1, length, file) == length;
         const bool closed = std::fclose(file) == 0;
+        if (!written || !closed) std::remove(path);
         return written && closed;
     }
 
