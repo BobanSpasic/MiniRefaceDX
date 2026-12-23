@@ -216,6 +216,63 @@ inline MessageKind classify(const uint8_t* message, size_t length) {
     }
 }
 
+/*
+ * Non-owning view of a decoded parameter-change message. The data pointer
+ * refers into the caller's SysEx buffer and remains valid only as long as
+ * that buffer remains valid.
+ */
+struct ParameterChangeView {
+    uint8_t deviceNumber;
+    Address address;
+    const uint8_t* data;
+    size_t dataLength;
+};
+
+inline Status decodeParameterChange(const uint8_t* message, size_t length,
+                                    ParameterChangeView& view) {
+    view.deviceNumber = 0;
+    view.address = Address{0, 0, 0};
+    view.data = 0;
+    view.dataLength = 0;
+    if (message == 0 || length < 11 ||
+        classify(message, length) != MessageKind::ParameterChange ||
+        message[length - 1] != kSysExEnd)
+        return Status::InvalidMessage;
+
+    const Address address = {message[6], message[7], message[8]};
+    if (!isValidAddress(address)) return Status::InvalidAddress;
+    const size_t dataLength = length - 10;
+    const uint8_t* data = message + 9;
+    for (size_t i = 0; i < dataLength; ++i)
+        if (!isSevenBit(data[i])) return Status::InvalidData;
+
+    view.deviceNumber = static_cast<uint8_t>(message[2] & 0x0Fu);
+    view.address = address;
+    view.data = data;
+    view.dataLength = dataLength;
+    return Status::Ok;
+}
+
+inline Status decodeAddressRequest(const uint8_t* message, size_t length,
+                                   MessageKind expectedKind,
+                                   uint8_t& deviceNumber, Address& address) {
+    deviceNumber = 0;
+    address = Address{0, 0, 0};
+    if (expectedKind != MessageKind::DumpRequest &&
+        expectedKind != MessageKind::ParameterRequest)
+        return Status::InvalidArgument;
+    if (message == 0 || length != 10 ||
+        classify(message, length) != expectedKind ||
+        message[9] != kSysExEnd)
+        return Status::InvalidMessage;
+
+    const Address decoded = {message[6], message[7], message[8]};
+    if (!isValidAddress(decoded)) return Status::InvalidAddress;
+    deviceNumber = static_cast<uint8_t>(message[2] & 0x0Fu);
+    address = decoded;
+    return Status::Ok;
+}
+
 inline Status validateBulkDump(const uint8_t* message, size_t length) {
     if (message == 0 || length < 13) return Status::InvalidMessage;
     if (classify(message, length) != MessageKind::BulkDump ||
