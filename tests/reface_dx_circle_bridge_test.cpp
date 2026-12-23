@@ -65,11 +65,13 @@ int main() {
     assert(bridge.processPendingMidi(1319) == 0);
     assert(bridge.processPendingMidi(1320) == 0); // 300 ms Active-sensing timeout.
     assert(bridge.droppedPackets() == 0);
-    for (uint8_t i = 0; i < 15; ++i)
-        assert(bridge.onMidiMessage(0xB0, 7, i, 1400 + i));
+    for (uint32_t i = 0; i < RefaceDxCircleBridge::kQueueCapacity - 1; ++i)
+        assert(bridge.onMidiMessage(0xB0, 7, static_cast<uint8_t>(i & 0x7F),
+                                    1400 + i));
     assert(!bridge.onMidiMessage(0xB0, 7, 100, 1500));
     assert(bridge.droppedPackets() == 1);
-    assert(bridge.processPendingMidi(1500) == 15);
+    assert(bridge.processPendingMidi(1500) ==
+           RefaceDxCircleBridge::kQueueCapacity - 1);
     assert(!bridge.onSysExBytes(0, 1, &destination, 3, 1600));
 
     float stereo[128] = {};
