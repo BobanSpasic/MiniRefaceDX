@@ -1,4 +1,4 @@
-# MiniRefaceDX Circle bare-metal smoke target for Raspberry Pi 4.
+# MiniRefaceDX Circle bare-metal Raspberry Pi 4 application target for Raspberry Pi 4.
 # Uses the same Circle/Newlib layout as circle-stdlib's stdio samples.
 
 include ../../circle-stdlib/Config.mk
