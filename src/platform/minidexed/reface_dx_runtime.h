@@ -12,6 +12,8 @@
 #include "reface_dx_file_store.h"
 #include "reface_dx_system_store.h"
 
+#include <cstdio>
+
 namespace minirefacedx {
 namespace platform {
 namespace minidexed {
@@ -175,6 +177,97 @@ public:
         return true;
     }
 
+    bool importSysExFile(const char* path, uint8_t firstProgram,
+                         size_t& importedVoices) {
+        importedVoices = 0;
+        if (!initialized_ || path == 0 || firstProgram > 31) return false;
+        FILE* file = std::fopen(path, "rb");
+        if (file == 0) return false;
+        midi_.resetReceive();
+        bool ok = true;
+        bool recognized = false;
+        bool voiceChanged = false;
+        int ch = 0;
+        while ((ch = std::fgetc(file)) != EOF) {
+            const uint8_t byte = static_cast<uint8_t>(ch);
+            midi_.feedMidiByte(byte);
+            if (byte != 0xF7) continue;
+            const reface_dx::SysExHandlerStatus status = midi_.lastSysExStatus();
+            if (status == reface_dx::SysExHandlerStatus::VoiceBlockAccepted) {
+                recognized = true;
+            } else if (status == reface_dx::SysExHandlerStatus::VoiceLoaded) {
+                recognized = true;
+                if (static_cast<unsigned>(firstProgram) + importedVoices > 31) {
+                    ok = false;
+                    break;
+                }
+                reface_dx::VoiceData voice;
+                if (engine_.copyVoice(voice) != rdx::EngineStatus::Ok ||
+                    !store_.saveProgram(
+                        static_cast<uint8_t>((firstProgram + importedVoices) / 8),
+                        static_cast<uint8_t>((firstProgram + importedVoices) % 8),
+                        voice)) {
+                    ok = false;
+                    break;
+                }
+                currentProgram_ = static_cast<uint8_t>(firstProgram + importedVoices);
+                ++importedVoices;
+                voiceStorageReady_ = true;
+                voiceChanged = false;
+            } else if (status == reface_dx::SysExHandlerStatus::SystemDataLoaded) {
+                recognized = true;
+                if (!saveSystemSettings()) {
+                    ok = false;
+                    break;
+                }
+            } else if (status == reface_dx::SysExHandlerStatus::ParameterApplied) {
+                recognized = true;
+                voiceChanged = true;
+            } else if (status == reface_dx::SysExHandlerStatus::InvalidMessage ||
+                       status == reface_dx::SysExHandlerStatus::OutputFailure ||
+                       status == reface_dx::SysExHandlerStatus::EngineNotReady) {
+                ok = false;
+                break;
+            }
+        }
+        if (std::ferror(file) != 0 || midi_.isReceivingSysEx()) ok = false;
+        if (ok && voiceChanged && importedVoices == 0)
+            ok = saveCurrentProgram();
+        std::fclose(file);
+        midi_.resetReceive();
+        return ok && recognized;
+    }
+
+    bool exportCurrentVoiceSysEx(const char* path, uint8_t deviceNumber = 0) {
+        if (!initialized_ || path == 0) return false;
+        reface_dx::VoiceData voice;
+        if (engine_.copyVoice(voice) != rdx::EngineStatus::Ok) return false;
+        FILE* file = std::fopen(path, "wb");
+        if (file == 0) return false;
+        FileVoiceSink sink(file);
+        const reface_dx::Status status =
+            reface_dx::emitVoiceDump(deviceNumber, voice, sink);
+        const bool closed = std::fclose(file) == 0;
+        return status == reface_dx::Status::Ok && closed && sink.ok();
+    }
+
+    bool exportSystemSysEx(const char* path, uint8_t deviceNumber = 0) {
+        if (!initialized_ || path == 0) return false;
+        reface_dx::SystemData system;
+        if (!midi_.copySystemData(system)) return false;
+        uint8_t message[13 + reface_dx::kSystemDataSize];
+        size_t length = 0;
+        if (reface_dx::buildBulkDump(deviceNumber, reface_dx::kSystemCommonAddress,
+                system.bytes, reface_dx::kSystemDataSize,
+                message, sizeof(message), length) != reface_dx::Status::Ok)
+            return false;
+        FILE* file = std::fopen(path, "wb");
+        if (file == 0) return false;
+        const bool written = std::fwrite(message, 1, length, file) == length;
+        const bool closed = std::fclose(file) == 0;
+        return written && closed;
+    }
+
     bool transmitVoiceDump(uint8_t deviceNumber = 0) {
         return initialized_ && midi_.sendCurrentVoiceDump(deviceNumber);
     }
@@ -240,6 +333,20 @@ public:
     }
 
 private:
+    class FileVoiceSink : public reface_dx::VoiceDumpSink {
+    public:
+        explicit FileVoiceSink(FILE* file) : file_(file), ok_(true) {}
+        bool writeSysEx(const uint8_t* bytes, size_t length) override {
+            if (!ok_ || file_ == 0 || bytes == 0) return false;
+            ok_ = std::fwrite(bytes, 1, length, file_) == length;
+            return ok_;
+        }
+        bool ok() const { return ok_; }
+    private:
+        FILE* file_;
+        bool ok_;
+    };
+
     rdx::RefaceDxEngine engine_;
     RefaceDxAudioAdapter audio_;
     RefaceDxFileProgramStore store_;
