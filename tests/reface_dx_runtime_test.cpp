@@ -49,11 +49,11 @@ int main() {
         assert(runtime.copySystemSettings(system));
         assert(system.bytes[0x01] == 16 && system.bytes[0x0E] == 1);
 
-        float stereo[128] = {};
+        float stereo[384] = {};
         assert(runtime.engine().noteOn(60, 100) == rdx::EngineStatus::Ok);
-        assert(runtime.renderStereo(stereo, 64) == rdx::EngineStatus::Ok);
+        assert(runtime.renderStereo(stereo, 192) == rdx::EngineStatus::Ok);
         bool audible = false;
-        for (size_t i = 0; i < 128; ++i)
+        for (size_t i = 0; i < 384; ++i)
             if (stereo[i] != 0.0f) audible = true;
         assert(audible);
 
