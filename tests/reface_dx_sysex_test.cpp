@@ -44,6 +44,7 @@ static void test_voice_common_bulk_block() {
     assert(out[5] == 0x00 && out[6] == 0x2A);
     assert(out[7] == 0x05 && out[8] == 0x30 && out[9] == 0x00 && out[10] == 0x00);
     assert(validateBulkDump(out, length) == Status::Ok);
+    assert(out[length - 2] == 0x0C); // independently calculated Yamaha checksum
     out[20] ^= 1;
     assert(validateBulkDump(out, length) == Status::InvalidMessage);
 }
@@ -58,6 +59,7 @@ static void test_operator_bulk_block_length() {
     assert(out[2] == 0x0F);
     assert(out[5] == 0 && out[6] == 0x20);
     assert(validateBulkDump(out, length) == Status::Ok);
+    assert(out[length - 2] == 0x48); // 0x05 + 0x31 + 0x02 checksum complement
 }
 
 
