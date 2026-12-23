@@ -48,7 +48,9 @@ checksum = (-sum(model_id, address[3], data[])) & 0x7F
 ```
 
 The current implementation in `src/midi/reface_dx_sysex.h` implements these
-framing rules and validates a complete bulk block. It does not yet validate
+framing rules and validates a complete bulk block. The raw voice model in
+`src/voice/reface_dx_voice.h` emits the seven blocks of a complete voice dump
+as separate SysEx messages in header/common/operator-1-through-4/footer order. It does not yet validate
 whether a given address is a permitted block or whether its data bytes are
 within the parameter-specific ranges.
 
@@ -75,8 +77,9 @@ device interoperability behavior have test coverage.
 
 Implemented:
 - Parameter-change message construction.
-- Parameter-request message construction.
+- Parameter-request and dump-request message construction.
 - Bulk-block construction and count/checksum validation.
+- Raw voice block model and seven-message bulk voice dump serialization.
 - Device number, address and 7-bit data validation.
 
 Not yet implemented:
