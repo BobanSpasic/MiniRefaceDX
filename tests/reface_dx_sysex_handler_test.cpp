@@ -29,6 +29,7 @@ static VoiceData makeVoice() {
     voice.common[0x10] = 0;
     voice.common[0x11] = 0;
     voice.common[0x12] = 64;
+    for (size_t i = 0x19; i <= 0x1C; ++i) voice.common[i] = 0x40;
     for (size_t op = 0; op < 4; ++op) {
         voice.operators[op][0] = 1;
         voice.operators[op][0x0C] = 0;
