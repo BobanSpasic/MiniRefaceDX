@@ -26,7 +26,8 @@ enum class SysExHandlerStatus {
     InvalidMessage,
     UnsupportedRequest,
     EngineNotReady,
-    OutputFailure
+    OutputFailure,
+    IdentityReplySent
 };
 
 class SysExOutput {
@@ -42,6 +43,16 @@ public:
 
     SysExHandlerStatus handle(const uint8_t* message, size_t length,
                               SysExOutput& output) {
+        if (isIdentityRequest(message, length)) {
+            const uint8_t reply[] = {
+                0xF0, 0x7E, 0x7F, 0x06, 0x02, 0x43, 0x00, 0x41,
+                0x53, 0x06, 0x00, 0x00, 0x00, 0x7F, 0xF7
+            };
+            return output.writeSysEx(reply, sizeof(reply))
+                ? SysExHandlerStatus::IdentityReplySent
+                : SysExHandlerStatus::OutputFailure;
+        }
+
         const MessageKind kind = classify(message, length);
         if (kind == MessageKind::ParameterChange) {
             ParameterChangeView change;
@@ -126,6 +137,13 @@ private:
     private:
         SysExOutput& output_;
     };
+
+    static bool isIdentityRequest(const uint8_t* message, size_t length) {
+        return message != 0 && length == 6 &&
+            message[0] == 0xF0 && message[1] == 0x7E &&
+            message[2] <= 0x7F && message[3] == 0x06 &&
+            message[4] == 0x01 && message[5] == 0xF7;
+    }
 
     static bool sameAddress(const Address& a, const Address& b) {
         return a.high == b.high && a.mid == b.mid && a.low == b.low;
