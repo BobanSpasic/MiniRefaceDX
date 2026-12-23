@@ -20,21 +20,22 @@ repository.
 
 ## Project status
 
-**Early infrastructure milestone.** A portable, bounded MIDI SysEx byte-stream framer, Reface DX message builders
-(parameter change, parameter request, dump request and bulk blocks), bulk-block
-checksum validation, a raw voice-block model, a seven-message voice-dump
-serializer and host tests are now present. The MiniDexed integration
-boundaries have been inspected and documented. No Reface DX synthesis engine,
-complete voice-dump assembler, parameter decoder, voice model or Pi 4 firmware
-build is implemented yet.
+**Early implementation milestone.** Portable MIDI SysEx framing, Reface DX
+message builders and receive decoders, bulk-block validation, raw voice
+serialization, out-of-order voice-dump assembly and host test sources are
+present. The MiniDexed integration boundaries have been inspected and
+documented. The synthesis engine has not yet been ported, and there is no
+complete semantic voice model or Pi 4 firmware build yet.
 
 The initial engine candidate is the DX engine in
 [Michi71/PicoVintageSynthCollection](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX),
 which is itself derived from
 [copych/RDX-Reface-DX-emu](https://github.com/copych/RDX-Reface-DX-emu).
-The latter repository currently has no explicit license file or GitHub license
-metadata. We will not copy or adapt that engine until its reuse and derivative
-licensing terms are confirmed with its author. See
+The project has received confirmation that the candidate Reface DX engine is
+available under GPLv3. MiniRefaceDX is consequently licensed under GPL-3.0;
+source provenance, attribution and per-file notices will be retained during
+the port. The public upstream repository's GitHub license metadata is still
+empty, so the confirmation is recorded separately in
 [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
 
 ## Architecture
