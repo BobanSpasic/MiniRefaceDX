@@ -76,6 +76,9 @@ public:
     }
 
     bool activeSensingEnabled() const { return activeSensing_; }
+    bool copySystemData(SystemData& destination) const {
+        return sysexHandler_.copySystemData(destination);
+    }
 
     MidiAdapterStatus onMidiMessage(uint8_t status, uint8_t data1,
                                     uint8_t data2 = 0) {
