@@ -43,6 +43,7 @@ int main() {
     assert(applyVoiceParameterChange(voice, {0x30,0x01,0x00},
                                      reserved, 1) == ParameterStatus::UnsupportedAddress);
 
+    for (size_t i = 0x19; i <= 0x1C; ++i) voice.common[i] = 0x40;
     assert(validateVoiceData(voice));
     VoiceData invalidVoice = voice;
     invalidVoice.common[0x10] = 12;
