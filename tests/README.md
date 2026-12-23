@@ -2,12 +2,15 @@
 
 Host tests cover portable components without Circle or Raspberry Pi hardware.
 
-The initial `sysex_stream_parser_test.cpp` suite checks:
-- complete messages and real-time bytes interleaved within SysEx;
-- empty messages;
-- bounded-buffer overflow and discard-until-end behavior;
-- unexpected non-real-time status bytes;
-- a new F0 start before the previous message ends.
+Current suites:
+
+- `sysex_stream_parser_test.cpp`: split MIDI SysEx input, real-time-byte
+  interleaving, empty messages, malformed statuses, restarts and overflow.
+- `reface_dx_sysex_test.cpp`: Yamaha Reface DX parameter-change, parameter
+  request, dump request, bulk-block byte counts, checksums, address mapping and
+  output-buffer boundaries.
+- `reface_dx_voice_test.cpp`: complete seven-block voice dump ordering,
+  addresses, block lengths, checksums and transport failure.
 
 Run from the repository root:
 
@@ -16,6 +19,10 @@ cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
+
+These are source-level tests. Until the suite has actually run successfully,
+and until the hardware tests are complete, no Reface DX interoperability or
+Raspberry Pi 4 real-time compatibility is claimed.
 
 Hardware-only measurements and Reface DX interoperability results belong in
 [the validation log](../docs/VALIDATION.md).
