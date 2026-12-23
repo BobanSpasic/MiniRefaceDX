@@ -7,7 +7,7 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 ## Implemented portable runtime
 
 - Imported GPLv3 RDX four-operator synthesis core and all twelve algorithm paths.
-- Two-slot effects host: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb.
+- Two-slot effects host: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb; FM1-RDX DC filtering and provisional post-effect level compensation are integrated.
 - Reface DX voice and system-common data models, parameter address mapping and Yamaha range validation.
 - Yamaha SysEx identity, system-common dump, voice bulk dump, parameter change/request and dump request/reply handling.
 - Explicit outgoing voice/system dump, parameter change and request APIs; concatenated Yamaha .syx import/export for multiple voices and system data.
@@ -43,7 +43,7 @@ The imported RDX engine and effects originate from [PicoFaceDX](https://github.c
 - [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
 - [Circle integration hooks](docs/MINIDEXED_CIRCLE_HOOKS.md)
 - [Reface DX SysEx protocol reference](docs/REFACE_DX_SYSEX.md)
-- [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
+- [FM1-RDX effects port status](docs/FM1_EFFECTS_PORT.md)\n- [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan and status](docs/VALIDATION.md)
 - [Pi 4 and Reface DX device test procedure](docs/DEVICE_TEST_PROCEDURE.md)
 
