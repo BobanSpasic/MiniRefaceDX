@@ -76,9 +76,11 @@ public:
         if (channel <= 15) receiveChannel_ = channel;
     }
 
-    EngineStatus noteOn(uint8_t note, uint8_t velocity) {
+    EngineStatus noteOn(uint8_t channel, uint8_t note, uint8_t velocity) {
         if (!ready_) return EngineStatus::NotReady;
-        if (note > 127 || velocity > 127) return EngineStatus::InvalidArgument;
+        if (channel > 15 || note > 127 || velocity > 127)
+            return EngineStatus::InvalidArgument;
+        if (channel != receiveChannel_) return EngineStatus::Ok;
         if (velocity == 0) {
             synth_.noteOff(note);
             return EngineStatus::Ok;
@@ -87,10 +89,55 @@ public:
         return EngineStatus::Ok;
     }
 
-    EngineStatus noteOff(uint8_t note) {
+    EngineStatus noteOn(uint8_t note, uint8_t velocity) {
+        return noteOn(receiveChannel_, note, velocity);
+    }
+
+    EngineStatus noteOff(uint8_t channel, uint8_t note) {
         if (!ready_) return EngineStatus::NotReady;
-        if (note > 127) return EngineStatus::InvalidArgument;
+        if (channel > 15 || note > 127) return EngineStatus::InvalidArgument;
+        if (channel != receiveChannel_) return EngineStatus::Ok;
         synth_.noteOff(note);
+        return EngineStatus::Ok;
+    }
+
+    EngineStatus noteOff(uint8_t note) {
+        return noteOff(receiveChannel_, note);
+    }
+
+    EngineStatus pitchBend(uint8_t channel, int16_t signedValue) {
+        if (!ready_) return EngineStatus::NotReady;
+        if (channel > 15 || signedValue < -8192 || signedValue > 8191)
+            return EngineStatus::InvalidArgument;
+        if (channel != receiveChannel_) return EngineStatus::Ok;
+        synth_.updatePB(channel, signedValue);
+        return EngineStatus::Ok;
+    }
+
+    EngineStatus allSoundOff(uint8_t channel) {
+        if (!ready_) return EngineStatus::NotReady;
+        if (channel > 15) return EngineStatus::InvalidArgument;
+        if (channel != receiveChannel_) return EngineStatus::Ok;
+        synth_.processCC(channel, 120, 0);
+        return EngineStatus::Ok;
+    }
+
+    EngineStatus allNotesOff(uint8_t channel) {
+        if (!ready_) return EngineStatus::NotReady;
+        if (channel > 15) return EngineStatus::InvalidArgument;
+        if (channel != receiveChannel_) return EngineStatus::Ok;
+        synth_.processCC(channel, 123, 0);
+        return EngineStatus::Ok;
+    }
+
+    EngineStatus resetAllControllers(uint8_t channel) {
+        if (!ready_) return EngineStatus::NotReady;
+        if (channel > 15) return EngineStatus::InvalidArgument;
+        if (channel != receiveChannel_) return EngineStatus::Ok;
+        synth_.updatePB(channel, 0);
+        synth_.processCC(channel, 1, 0);
+        synth_.processCC(channel, 11, 127);
+        synth_.processCC(channel, 64, 0);
         return EngineStatus::Ok;
     }
 
