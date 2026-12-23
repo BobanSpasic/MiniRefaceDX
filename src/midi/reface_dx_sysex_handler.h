@@ -181,6 +181,8 @@ public:
     }
 
     void resetReceive() { assembler_.reset(); }
+    bool hasSystemData() const { return systemLoaded_; }
+    uint8_t receiveChannel() const { return system_.bytes[0x01]; }
 
 private:
     class SinkAdapter : public VoiceDumpSink {
