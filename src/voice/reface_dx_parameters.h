@@ -29,6 +29,7 @@ inline bool validVoiceCommonValue(size_t offset, uint8_t value) {
     if (offset == 0x0C || offset == 0x0F)
         return value >= 0x28 && value <= 0x58;
     if (offset == 0x0D) return value <= 2;
+    if (offset == 0x0E) return value <= 0x7F;
     if (offset == 0x10) return value <= 11;
     if (offset == 0x11) return value <= 6;
     if (offset >= 0x12 && offset <= 0x18) return value <= 0x7F;
