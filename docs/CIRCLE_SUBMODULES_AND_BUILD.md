@@ -11,10 +11,11 @@ That revision's own `.gitmodules` declares:
 
 - `circle-stdlib/libs/circle` — Circle bare-metal Raspberry Pi framework.
 - `circle-stdlib/libs/circle-newlib` — Circle-compatible Newlib port.
+- `circle-stdlib/libs/circle/addon/wlan/hostap` — pinned WPA supplicant source required by Circle's default WLAN addon build.
 - `circle-stdlib/libs/mbedtls` — optional TLS implementation.
 
 The initial MiniRefaceDX firmware does not enable TLS, so the helper initializes
-Circle and circle-newlib but leaves mbedTLS uninitialized. A normal
+Circle, circle-newlib and the Circle WLAN hostap source but leaves mbedTLS uninitialized. A normal
 `git submodule update --init --recursive` may also initialize the optional
 mbedTLS dependency.
 
@@ -29,6 +30,7 @@ git clone https://github.com/BobanSpasic/MiniRefaceDX.git
 cd MiniRefaceDX
 git submodule update --init circle-stdlib
 git -C circle-stdlib submodule update --init libs/circle libs/circle-newlib
+git -C circle-stdlib/libs/circle submodule update --init addon/wlan/hostap
 ```
 
 Or run:
