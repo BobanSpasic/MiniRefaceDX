@@ -74,8 +74,12 @@ public:
             static_cast<uint32_t>(nowMs - lastActivityMs_) < 350)
             return false;
         activeSensing_ = false;
-        const uint8_t channel = receiveChannel_ == 16 ? 0 : receiveChannel_;
-        engine_.allSoundOff(channel);
+        if (receiveChannel_ == 16) {
+            for (uint8_t channel = 0; channel < 16; ++channel)
+                engine_.allSoundOff(channel);
+        } else {
+            engine_.allSoundOff(receiveChannel_);
+        }
         return true;
     }
 
