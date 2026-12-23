@@ -202,17 +202,28 @@ inline Status buildBulkDump(uint8_t deviceNumber,
 }
 
 inline MessageKind classify(const uint8_t* message, size_t length) {
-    if (message == 0 || length < 6 || message[0] != kSysExStart ||
+    if (message == 0 || length < 5 || message[0] != kSysExStart ||
         message[1] != kYamahaManufacturerId ||
-        message[3] != kGroupHigh || message[4] != kGroupLow ||
-        message[5] != kModelId)
+        message[3] != kGroupHigh || message[4] != kGroupLow)
         return MessageKind::Unknown;
+
+    // Bulk dumps place a two-byte byte count before the model ID; the other
+    // Reface DX message types place the model ID immediately after the group.
     switch (message[2] & 0xF0u) {
-    case 0x00: return MessageKind::BulkDump;
-    case 0x10: return MessageKind::ParameterChange;
-    case 0x20: return MessageKind::DumpRequest;
-    case 0x30: return MessageKind::ParameterRequest;
-    default: return MessageKind::Unknown;
+    case 0x00:
+        return length >= 8 && message[7] == kModelId
+            ? MessageKind::BulkDump : MessageKind::Unknown;
+    case 0x10:
+        return length >= 6 && message[5] == kModelId
+            ? MessageKind::ParameterChange : MessageKind::Unknown;
+    case 0x20:
+        return length >= 6 && message[5] == kModelId
+            ? MessageKind::DumpRequest : MessageKind::Unknown;
+    case 0x30:
+        return length >= 6 && message[5] == kModelId
+            ? MessageKind::ParameterRequest : MessageKind::Unknown;
+    default:
+        return MessageKind::Unknown;
     }
 }
 
