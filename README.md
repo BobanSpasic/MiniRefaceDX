@@ -20,10 +20,12 @@ repository.
 
 ## Project status
 
-**Early infrastructure milestone.** A portable, bounded MIDI SysEx byte-stream
-framer and host tests are now present. The MiniDexed integration boundaries
-have been inspected and documented. No Reface DX synthesis engine, Yamaha
-message decoder, voice model or Pi 4 firmware build is implemented yet.
+**Early infrastructure milestone.** A portable, bounded MIDI SysEx byte-stream framer, Reface DX message builders
+(parameter change, parameter request, dump request and bulk blocks), bulk-block
+checksum validation and host tests are now present. The MiniDexed integration
+boundaries have been inspected and documented. No Reface DX synthesis engine,
+complete voice-dump assembler, parameter decoder, voice model or Pi 4 firmware
+build is implemented yet.
 
 The initial engine candidate is the DX engine in
 [Michi71/PicoVintageSynthCollection](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX),
@@ -65,6 +67,7 @@ implemented.
 
 - [Porting plan](docs/PORTING_PLAN.md)
 - [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
+- [Reface DX SysEx protocol reference](docs/REFACE_DX_SYSEX.md)
 - [Third-party notices and licensing gate](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan](docs/VALIDATION.md)
 
