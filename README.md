@@ -16,9 +16,15 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 - Portable RefaceDxRuntime, mono/stereo audio adapter, bounded Circle MIDI callback bridge, deferred SysEx transmit queue and front-panel editor/menu model.
 - Engine state lock serializes control/patch changes against audio rendering; MIDI callbacks enqueue rather than mutating the synth.
 
+## Circle platform dependencies
+
+The Circle standard library is tracked as a pinned recursive submodule. It supplies Circle itself and the Circle-specific Newlib port; see [Circle dependencies and Pi 4 build](docs/CIRCLE_SUBMODULES_AND_BUILD.md). The initial firmware build does not require the optional TLS submodule, nor MiniDexed's DX7-only Synth_Dexed/CMSIS dependencies.
+
+Initialize the platform dependencies with `scripts/init-circle-submodules.sh`. Build the current Pi 4 Circle smoke target with `scripts/build-circle-pi4.sh` after installing the `aarch64-none-elf-` toolchain.
+
 ## Current integration boundary
 
-The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. The MiniDexed platform directory provides audio-buffer, MIDI callback, SysEx output and SD/newlib storage adapters, but this repository does not yet contain the final Circle application glue, actual MiniDexed screen/button wiring or a Circle firmware target.
+The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. A first Circle smoke application now initializes the runtime and renders a test audio block. It is not yet the finished Circle synthesizer: physical audio DMA, USB/DIN MIDI callbacks, SysEx transmit, actual MiniDexed screen/button wiring and the full application glue remain outstanding.
 
 ## Validation status
 
@@ -43,7 +49,9 @@ The imported RDX engine and effects originate from [PicoFaceDX](https://github.c
 - [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
 - [Circle integration hooks](docs/MINIDEXED_CIRCLE_HOOKS.md)
 - [Reface DX SysEx protocol reference](docs/REFACE_DX_SYSEX.md)
-- [FM1-RDX effects port status](docs/FM1_EFFECTS_PORT.md)\n- [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
+- [FM1-RDX effects port status](docs/FM1_EFFECTS_PORT.md)
+- [Circle dependencies and Pi 4 build](docs/CIRCLE_SUBMODULES_AND_BUILD.md)
+- [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 - [Validation plan and status](docs/VALIDATION.md)
 - [Pi 4 and Reface DX device test procedure](docs/DEVICE_TEST_PROCEDURE.md)
 
