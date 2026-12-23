@@ -252,6 +252,33 @@ public:
         return success;
     }
 
+    bool exportProgramBankSysEx(const char* path, uint8_t firstProgram,
+                                uint8_t programCount,
+                                uint8_t deviceNumber = 0) {
+        if (!initialized_ || path == 0 || programCount == 0 ||
+            firstProgram > 31 ||
+            static_cast<unsigned>(firstProgram) + programCount > 32)
+            return false;
+        FILE* file = std::fopen(path, "wb");
+        if (file == 0) return false;
+        FileVoiceSink sink(file);
+        bool success = true;
+        for (uint8_t i = 0; i < programCount; ++i) {
+            const uint8_t program = static_cast<uint8_t>(firstProgram + i);
+            reface_dx::VoiceData voice;
+            if (!store_.loadProgram(program / 8, program % 8, voice) ||
+                reface_dx::emitVoiceDump(deviceNumber, voice, sink) !=
+                    reface_dx::Status::Ok) {
+                success = false;
+                break;
+            }
+        }
+        const bool closed = std::fclose(file) == 0;
+        success = success && closed && sink.ok();
+        if (!success) std::remove(path);
+        return success;
+    }
+
     bool exportSystemSysEx(const char* path, uint8_t deviceNumber = 0) {
         if (!initialized_ || path == 0) return false;
         reface_dx::SystemData system;
