@@ -41,3 +41,16 @@ else()
 endif()
 
 add_test(NAME reface_dx_voice COMMAND reface_dx_voice_test)
+
+add_executable(reface_dx_voice_assembler_test
+    tests/reface_dx_voice_assembler_test.cpp
+)
+target_compile_features(reface_dx_voice_assembler_test PRIVATE cxx_std_11)
+
+if(MSVC)
+    target_compile_options(reface_dx_voice_assembler_test PRIVATE /W4)
+else()
+    target_compile_options(reface_dx_voice_assembler_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME reface_dx_voice_assembler COMMAND reface_dx_voice_assembler_test)
