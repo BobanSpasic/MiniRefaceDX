@@ -21,9 +21,10 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 ## SysEx and MIDI
 
 - Verify manufacturer/model/device framing and message lengths against Yamaha documentation and hardware captures.
-- Test parameter change/request, identity reply, voice dump request and seven-block bulk voice exchange.
+- Test system-common bulk dump, parameter change/request and dump request.
+- Test identity reply, voice dump request and seven-block bulk voice exchange.
 - Test block ordering, optional header/footer markers, duplicate blocks, malformed checksums and device-number mismatch.
-- Test MIDI note, velocity-zero note-off, CC, pitch bend, channel modes and program changes.
+- Test MIDI note, velocity-zero note-off, CC, pitch bend, channel modes, MIDI Control Mode gating, algorithm/operator CC mappings and omni channel.
 - Compare transmitted voice dumps and parameter replies with a physical Reface DX.
 
 ## Interoperability
@@ -33,6 +34,6 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 
 ## Current evidence
 
-GitHub Actions run 51453593180 passed all 10 registered host tests, including SysEx dispatch, MIDI events, voice loading, effects rendering and the RDX engine facade. A CRC-protected voice-file codec and SD program-store implementation plus two additional tests have since been committed; the newest CI run is pending.
+GitHub Actions run 51454610707 passed all 13 registered host tests, including all twelve algorithm render paths, MIDI Control Mode mapping, system-common SysEx, voice persistence, effects rendering and the RDX engine facade. A MiniDexed-facing audio buffer adapter and an additional test have since been added; the newest CI run is pending.
 
 No Circle firmware build, Pi 4 timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
