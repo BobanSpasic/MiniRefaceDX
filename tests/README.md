@@ -16,6 +16,9 @@ Current suites:
   malformed blocks and unsupported addresses.
 - `rdx_engine_smoke_test.cpp`: compiles the imported RDX synthesis core,
   initializes a patch, renders note-on samples and checks finite output.
+- `rdx_voice_adapter_test.cpp`: verifies raw Yamaha voice-block conversion to
+  and from the packed RDX patch structure, including transactional rejection
+  of non-7-bit bytes.
 
 Run from the repository root:
 
