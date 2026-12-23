@@ -47,4 +47,12 @@ The imported RDX engine and effects originate from [PicoFaceDX](https://github.c
 - [Validation plan and status](docs/VALIDATION.md)
 - [Pi 4 and Reface DX device test procedure](docs/DEVICE_TEST_PROCEDURE.md)
 
-Run CMake configure, build and CTest from the repository root for the host build. The host build is not a Circle firmware build.
+Host build:
+
+```sh
+cmake -S . -B build
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+The host build is not a Circle firmware build.
