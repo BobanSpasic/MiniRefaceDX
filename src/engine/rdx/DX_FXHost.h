@@ -128,7 +128,6 @@ public:
         }
         // Final cleanup stage catches residual bias after the complete chain.
         rdx_dc_process(&outputDc_, left, right, n);
-        for (uint32_t i=0; i<n; ++i) { left[i] *= 0.90f; right[i] *= 0.90f; }
     }
 
 private:
