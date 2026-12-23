@@ -54,3 +54,5 @@ minirefacedx_test(reface_dx_callback_output_test
     tests/reface_dx_callback_output_test.cpp reface_dx_callback_output)
 minirefacedx_test(reface_dx_circle_bridge_test
     tests/reface_dx_circle_bridge_test.cpp reface_dx_circle_bridge)
+minirefacedx_test(reface_dx_sysex_tx_queue_test
+    tests/reface_dx_sysex_tx_queue_test.cpp reface_dx_sysex_tx_queue)
