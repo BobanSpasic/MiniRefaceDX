@@ -50,3 +50,5 @@ minirefacedx_test(reface_dx_runtime_test
     tests/reface_dx_runtime_test.cpp reface_dx_runtime)
 minirefacedx_test(reface_dx_editor_test
     tests/reface_dx_editor_test.cpp reface_dx_editor)
+minirefacedx_test(reface_dx_callback_output_test
+    tests/reface_dx_callback_output_test.cpp reface_dx_callback_output)
