@@ -26,6 +26,8 @@ minirefacedx_test(reface_dx_file_store_test
     tests/reface_dx_file_store_test.cpp reface_dx_file_store)
 minirefacedx_test(reface_dx_parameters_test
     tests/reface_dx_parameters_test.cpp reface_dx_parameters)
+minirefacedx_test(reface_dx_system_test
+    tests/reface_dx_system_test.cpp reface_dx_system)
 minirefacedx_test(reface_dx_sysex_handler_test
     tests/reface_dx_sysex_handler_test.cpp reface_dx_sysex_handler)
 minirefacedx_test(reface_dx_midi_adapter_test
