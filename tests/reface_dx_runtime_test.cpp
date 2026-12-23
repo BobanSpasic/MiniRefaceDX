@@ -22,62 +22,63 @@ public:
 
 int main() {
     const char* root = "/tmp/minirefacedx-runtime-test";
-    mkdir(root, 0777);
-    const char* path = "/tmp/minirefacedx-runtime-test/B0P0.rdxv";
-    const char* temporary = "/tmp/minirefacedx-runtime-test/B0P0.rdxv.tmp";
+    const char* voicePath = "/tmp/minirefacedx-runtime-test/B0P0.rdxv";
+    const char* voiceTemp = "/tmp/minirefacedx-runtime-test/B0P0.rdxv.tmp";
     const char* systemPath = "/tmp/minirefacedx-runtime-test/system.rdxs";
     const char* systemTemp = "/tmp/minirefacedx-runtime-test/system.rdxs.tmp";
-    std::remove(path);
-    std::remove(temporary);
-    std::remove(systemPath);
-    std::remove(systemTemp);
+    mkdir(root, 0777);
+    std::remove(voicePath); std::remove(voiceTemp);
+    std::remove(systemPath); std::remove(systemTemp);
 
     TestOutput output;
-    RefaceDxRuntime runtime(output, root);
-    assert(!runtime.isInitialized());
-    assert(runtime.renderStereo(0, 64) == rdx::EngineStatus::NotReady);
-    assert(runtime.initialize());
-    assert(runtime.isInitialized());
-    assert(runtime.storageReady());
-    assert(runtime.currentProgram() == 0);
-    reface_dx::SystemData system{};
-    assert(runtime.copySystemSettings(system));
-    assert(system.bytes[0x01] == 0);
-    assert(runtime.setReceiveChannel(16));
-    assert(runtime.setMidiControlEnabled(true));
-    assert(runtime.saveSystemSettings());
-    assert(runtime.copySystemSettings(system));
-    assert(system.bytes[0x01] == 16 && system.bytes[0x0E] == 1);
+    {
+        RefaceDxRuntime runtime(output, root);
+        assert(!runtime.isInitialized());
+        assert(runtime.renderStereo(0, 64) == rdx::EngineStatus::NotReady);
+        assert(runtime.initialize());
+        assert(runtime.isInitialized());
+        assert(runtime.storageReady());
+        assert(runtime.currentProgram() == 0);
 
-    float stereo[128] = {};
-    assert(runtime.engine().noteOn(60, 100) == rdx::EngineStatus::Ok);
-    assert(runtime.renderStereo(stereo, 64) == rdx::EngineStatus::Ok);
-    bool audible = false;
-    for (size_t i = 0; i < 128; ++i)
-        if (stereo[i] != 0.0f) audible = true;
-    assert(audible);
+        SystemData system{};
+        assert(runtime.copySystemSettings(system));
+        assert(system.bytes[0x01] == 0);
+        assert(runtime.setReceiveChannel(16));
+        assert(runtime.setMidiControlEnabled(true));
+        assert(runtime.saveSystemSettings());
+        assert(runtime.copySystemSettings(system));
+        assert(system.bytes[0x01] == 16 && system.bytes[0x0E] == 1);
 
-    assert(runtime.saveProgram(17));
-    assert(runtime.currentProgram() == 17);
-    assert(runtime.selectProgram(0));
-    assert(runtime.currentProgram() == 0);
+        float stereo[128] = {};
+        assert(runtime.engine().noteOn(60, 100) == rdx::EngineStatus::Ok);
+        assert(runtime.renderStereo(stereo, 64) == rdx::EngineStatus::Ok);
+        bool audible = false;
+        for (size_t i = 0; i < 128; ++i)
+            if (stereo[i] != 0.0f) audible = true;
+        assert(audible);
+
+        assert(runtime.saveProgram(17));
+        assert(runtime.currentProgram() == 17);
+        assert(runtime.selectProgram(0));
+        assert(runtime.currentProgram() == 0);
+
+        const uint8_t identity[] = {0xF0,0x7E,0x00,0x06,0x01,0xF7};
+        runtime.feedMidiBytes(identity, sizeof(identity));
+        assert(output.messages.size() == 1);
+        assert(output.messages[0][8] == 0x53);
+    }
 
     TestOutput secondOutput;
-    RefaceDxRuntime secondRuntime(secondOutput, root);
-    assert(secondRuntime.initialize());
-    reface_dx::SystemData restored{};
-    assert(secondRuntime.copySystemSettings(restored));
-    assert(restored.bytes[0x01] == 16 && restored.bytes[0x0E] == 1);
+    {
+        RefaceDxRuntime secondRuntime(secondOutput, root);
+        assert(secondRuntime.initialize());
+        SystemData restored{};
+        assert(secondRuntime.copySystemSettings(restored));
+        assert(restored.bytes[0x01] == 16 && restored.bytes[0x0E] == 1);
+    }
 
-    const uint8_t identity[] = {0xF0,0x7E,0x00,0x06,0x01,0xF7};
-    runtime.feedMidiBytes(identity, sizeof(identity));
-    assert(output.messages.size() == 1);
-    assert(output.messages[0][8] == 0x53);
-
-    std::remove(path);
-    std::remove(temporary);
-    std::remove(systemPath);
-    std::remove(systemTemp);
+    std::remove(voicePath); std::remove(voiceTemp);
+    std::remove(systemPath); std::remove(systemTemp);
     rmdir(root);
     return 0;
 }
