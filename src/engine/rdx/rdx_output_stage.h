@@ -1,7 +1,7 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
-#include "RDX_Types.h"
+#include "RDX_Constants.h"
 
 // Fixed 128-frame stereo-linked lookahead limiter. Called once per DMA block.
 class RdxOutputStage {
