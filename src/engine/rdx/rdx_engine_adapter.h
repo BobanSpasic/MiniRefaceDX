@@ -55,6 +55,7 @@ public:
 
         StateGuard guard(stateLock_);
         synth_.applyPatch(patch);
+        effects_.reset();
         outputStage_.reset();
         voice_ = voice;
         for (int i = 0; i < MAX_VOICES; ++i) synth_.updateCache();
@@ -141,6 +142,7 @@ public:
         const uint8_t receive = receiveChannel_.load(std::memory_order_acquire);
         if (receive != 16 && channel != receive) return EngineStatus::Ok;
         synth_.processCC(channel, 120, 0);
+        effects_.reset();
         outputStage_.reset();
         return EngineStatus::Ok;
     }
