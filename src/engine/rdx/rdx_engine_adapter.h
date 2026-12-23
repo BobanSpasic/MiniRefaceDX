@@ -90,7 +90,7 @@ public:
     }
 
     EngineStatus noteOn(uint8_t note, uint8_t velocity) {
-        return noteOn(receiveChannel_, note, velocity);
+        return noteOn(receiveChannel_ == 16 ? 0 : receiveChannel_, note, velocity);
     }
 
     EngineStatus noteOff(uint8_t channel, uint8_t note) {
@@ -102,7 +102,7 @@ public:
     }
 
     EngineStatus noteOff(uint8_t note) {
-        return noteOff(receiveChannel_, note);
+        return noteOff(receiveChannel_ == 16 ? 0 : receiveChannel_, note);
     }
 
     EngineStatus pitchBend(uint8_t channel, int16_t signedValue) {
