@@ -98,6 +98,24 @@ int main() {
     assert(exported.operators[0][0x14] == 1);
     assert(engine.controlChange(2, 89, 32) == rdx::EngineStatus::InvalidParameter);
 
+    // Exercise all twelve Reface DX algorithm selections through the render path.
+    for (uint8_t algorithm = 0; algorithm < 12; ++algorithm) {
+        assert(engine.applyParameterChange({0x30,0x00,0x10},
+                                           &algorithm, 1) == rdx::EngineStatus::Ok);
+        assert(engine.noteOn(60, 100) == rdx::EngineStatus::Ok);
+        float algorithmLeft[64] = {};
+        float algorithmRight[64] = {};
+        assert(engine.render(algorithmLeft, algorithmRight, 64) == rdx::EngineStatus::Ok);
+        bool algorithmAudible = false;
+        for (size_t i = 0; i < 64; ++i) {
+            assert(std::isfinite(algorithmLeft[i]));
+            assert(std::isfinite(algorithmRight[i]));
+            if (std::fabs(algorithmLeft[i]) > 1.0e-7f) algorithmAudible = true;
+        }
+        assert(algorithmAudible);
+        assert(engine.noteOff(60) == rdx::EngineStatus::Ok);
+    }
+
     // MIDI events on a non-selected receive channel are safely ignored.
     assert(engine.controlChange(0, 7, 0) == rdx::EngineStatus::Ok);
     assert(engine.controlChange(2, 7, 100) == rdx::EngineStatus::Ok);
