@@ -36,10 +36,8 @@ This document defines tests required before claiming Reface DX compatibility.
 ## Status
 
 Authored host test suites cover SysEx stream framing, Reface DX message
-builders, bulk-block checksum validation, seven-block voice serialization and
-out-of-order voice-block assembly. Assembler tests cover optional header/footer
-markers, identical and conflicting duplicates, device-number consistency,
-malformed blocks and unsupported addresses. All suites are wired into CMake
-and GitHub Actions. A successful local or hosted test run has not yet been
-confirmed; no hardware interoperability or Raspberry Pi 4 real-time
-measurements have been performed.
+builders, bulk-block checksum validation, seven-block voice serialization,
+out-of-order voice-block assembly and an initial RDX engine compile/render
+smoke test. The engine smoke test is wired into CMake and GitHub Actions, but
+has not yet been confirmed to compile or pass. No hardware interoperability or
+Raspberry Pi 4 real-time measurements have been performed.
