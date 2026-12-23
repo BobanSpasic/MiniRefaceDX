@@ -20,6 +20,8 @@ minirefacedx_test(reface_dx_sysex_test
     tests/reface_dx_sysex_test.cpp reface_dx_sysex)
 minirefacedx_test(reface_dx_voice_test
     tests/reface_dx_voice_test.cpp reface_dx_voice)
+minirefacedx_test(reface_dx_parameters_test
+    tests/reface_dx_parameters_test.cpp reface_dx_parameters)
 minirefacedx_test(reface_dx_voice_assembler_test
     tests/reface_dx_voice_assembler_test.cpp reface_dx_voice_assembler)
 minirefacedx_test(rdx_engine_smoke_test
