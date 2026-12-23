@@ -8,26 +8,26 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 
 - Imported GPLv3 RDX four-operator synthesis core, including envelopes, pitch envelope, LFO, voice allocation and all twelve algorithm code paths.
 - Imported two-slot effects host and eight effect processors: Thru, Distortion, Touch Wah, Chorus, Flanger, Phaser, Delay and Reverb.
-- Reface DX raw voice representation, parameter address mapping and parameter-range validation.
-- Yamaha SysEx framing/builders, checksum validation, parameter changes, parameter requests, dump requests, voice-block receive assembly and seven-message voice dump transmission.
-- Universal identity request/reply.
-- Channel-aware MIDI note, CC, pitch-bend, channel-mode and program-change dispatch.
+- Reface DX voice and system-common data models, parameter address mapping and Yamaha range validation.
+- Yamaha SysEx identity reply, parameter changes/requests, system-common dump receive/transmit, voice bulk dump receive/transmit and checksum validation.
+- Channel-aware MIDI note, CC, pitch-bend, channel-mode and program-change dispatch; Yamaha MIDI Control Mode CC mappings and all-channel receive mode.
 - Versioned CRC-protected .rdxv voice files and an SD/newlib-compatible 4-bank × 8-program file store.
-- Host tests for protocol, voice model, file persistence, MIDI adapter and synthesis/effects rendering.
+- MiniDexed-facing mono/stereo float-buffer adapter.
+- Host tests for protocol, voice/system data, persistence, MIDI routing and all twelve algorithm render paths.
 
 ## Current integration boundary
 
-The engine and protocol layers are host-buildable and deliberately separate from Circle. RefaceDxEngine currently wraps the imported engine's global RDX_State, so it is a single-instance engine. The platform directory contains a file-backed program store and adapter contracts, but not yet the final Circle audio callback, USB/DIN MIDI registration, MiniDexed menu replacement or full firmware build.
+The engine and protocol layers are host-buildable and separate from Circle. RefaceDxEngine currently wraps the imported engine's global RDX_State, so it is a single-instance engine. The platform directory provides audio-buffer and file-store adapters, but not yet the final Circle audio callback, USB/DIN MIDI registration, MiniDexed menu replacement or complete firmware target.
 
 ## Validation status
 
-GitHub Actions has confirmed the earlier 10-test host suite. Two additional tests for voice-file encoding and SD program persistence have since been added; their CI run is pending. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance. Those require hardware testing.
+GitHub Actions passed all 13 registered host tests on commit 2566869, including all twelve algorithm selections, effects rendering, SysEx, MIDI Control Mode and voice persistence. A MiniDexed-facing audio-buffer adapter and its test have since been added; the newest CI run is pending. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
 
 ## Target platform and compatibility goals
 
 - Raspberry Pi 4 running Circle with MiniDexed audio, MIDI, display, buttons and configuration infrastructure.
 - Four-operator FM synthesis, all twelve algorithms, Reface DX envelopes/LFO/operator behavior and two effects slots.
-- Native Reface DX parameter changes, requests, single-voice/bulk voice dumps and program changes.
+- Native Reface DX system/voice SysEx, parameter changes, requests, voice dumps and program changes.
 - Patch save/load and real Reface DX interoperability.
 
 Compatibility is a validation target, not a claim that the current repository is already a finished hardware product.
