@@ -84,7 +84,8 @@ int main() {
     midi.setReceiveChannel(1);
     assert(midi.onMidiMessage(0x90, 60, 100) == MidiAdapterStatus::Ok);
     assert(midi.onMidiMessage(0x90, 60, 100) == MidiAdapterStatus::Ok);
-    assert(midi.onMidiMessage(0xC0, 32) == MidiAdapterStatus::InvalidMessage);
+    assert(midi.onMidiMessage(0xC0, 17) == MidiAdapterStatus::Ok); // wrong channel ignored
+    assert(midi.onMidiMessage(0xC1, 32) == MidiAdapterStatus::InvalidMessage);
     assert(midi.onMidiMessage(0x90, 128, 100) == MidiAdapterStatus::InvalidMessage);
 
     const uint8_t identity[] = {0xF0,0x7E,0x00,0x06,0x01,0xF7};
