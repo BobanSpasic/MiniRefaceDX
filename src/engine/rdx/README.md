@@ -16,6 +16,7 @@ and `docs/THIRD_PARTY_NOTICES.md`.
 - Shared patch/state structures and synthesis constants.
 - A portability shim for the upstream RAM_HOT annotation.
 - A raw Yamaha voice-block to packed RDX patch adapter with 7-bit transport validation.
+- A single-instance render/MIDI facade that loads a voice and renders stereo audio blocks.
 
 This is an initial source import, not yet the MiniDexed integration. It still
 uses the source engine's global `RDX_State`, configuration constants and
@@ -26,7 +27,7 @@ persistence, presets and effects host are not imported in this step.
 
 `rdx_voice_adapter.h` bridges the existing raw 38-byte common and four 28-byte operator payloads into `RDX_Patch`, and back again. Conversion is transactional: malformed 8-bit data is rejected without partially changing the destination. Compile-time size checks guard the packed structure layout. This is a byte-layout bridge only; it does not yet validate individual Yamaha parameter ranges or reserved-field semantics.
 
-The imported engine still obtains its working patch and controls through the singleton `RDX_State`. Multiple independent synth instances are therefore not supported yet. The MiniDexed adapter must currently treat the engine as a single instance until state ownership is refactored.
+The imported engine still obtains its working patch and controls through the singleton `RDX_State`. The project-owned `RefaceDxEngine` facade therefore documents and enforces a single-instance integration boundary for now. It loads the raw voice model, refreshes all voice caches, accepts basic note and CC events, and renders interleaved-independent left/right output buffers. Multiple independent synth instances are not supported until state ownership is refactored.
 
 ## Required follow-up
 
@@ -36,4 +37,5 @@ The imported engine still obtains its working patch and controls through the sin
 - Validate parameter ranges and voice layout against Yamaha's Reface DX data.
 - Port effects as a separate, measured stage.
 - Run the host smoke test and add deterministic render regression tests.
+- Replace singleton state with explicit per-engine state before supporting multiple instances.
 - Preserve all upstream attribution and mark local modifications.
