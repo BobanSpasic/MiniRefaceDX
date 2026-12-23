@@ -64,6 +64,7 @@ enum class Status {
     InvalidData,
     InvalidMessage,
     BufferTooSmall,
+    SinkFailure,
     UnsupportedMessage
 };
 
