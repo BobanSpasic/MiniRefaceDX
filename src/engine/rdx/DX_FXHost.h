@@ -126,6 +126,9 @@ public:
                 left[i]*=levelGain_[s];right[i]*=levelGain_[s];
             }
         }
+        // Final cleanup stage catches residual bias after the complete chain.
+        rdx_dc_process(&outputDc_, left, right, n);
+        for (uint32_t i=0; i<n; ++i) { left[i] *= 0.90f; right[i] *= 0.90f; }
     }
 
 private:
@@ -137,6 +140,7 @@ private:
     FXBase* slots_[FX_SLOTS] = {nullptr, nullptr};
     RdxDc inputDc_{};
     RdxDc slotDc_[FX_SLOTS]{};
+    RdxDc outputDc_{};
     uint8_t levelP1_[FX_SLOTS] = {255,255}, levelP2_[FX_SLOTS] = {255,255};
     float levelAt_[FX_SLOTS][4] = {{1,1,1,1},{1,1,1,1}};
     float levelPower_[FX_SLOTS] = {0,0}, levelWetPower_[FX_SLOTS] = {0,0};
