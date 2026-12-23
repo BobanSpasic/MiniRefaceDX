@@ -153,8 +153,8 @@ int main() {
     midi.setClockMs(1000);
     midi.feedMidiByte(0xFE); // Yamaha Active Sensing
     assert(midi.activeSensingEnabled());
-    assert(!midi.pollActiveSensing(1349));
-    assert(midi.pollActiveSensing(1350)); // 350 ms without MIDI activity
+    assert(!midi.pollActiveSensing(1299));
+    assert(midi.pollActiveSensing(1300)); // 300 ms without MIDI activity
     assert(!midi.activeSensingEnabled());
     return 0;
 }
