@@ -53,6 +53,22 @@ inline bool validOperatorValue(size_t offset, uint8_t value) {
     return false; // three reserved bytes
 }
 
+inline bool validateVoiceData(const VoiceData& voice) {
+    for (size_t i = 0; i < sizeof(voice.common); ++i) {
+        if (!isSevenBit(voice.common[i])) return false;
+        if (i != 0x0A && i != 0x0B && i != 0x23 && i != 0x24 && i != 0x25 &&
+            !validVoiceCommonValue(i, voice.common[i])) return false;
+    }
+    for (size_t op = 0; op < 4; ++op) {
+        for (size_t i = 0; i < sizeof(voice.operators[op]); ++i) {
+            if (!isSevenBit(voice.operators[op][i])) return false;
+            if (i < 0x19 && !validOperatorValue(i, voice.operators[op][i]))
+                return false;
+        }
+    }
+    return true;
+}
+
 /*
  * Apply one or more contiguous parameter bytes to a raw voice. A request may
  * not cross a block boundary, include reserved bytes, or partially apply:
