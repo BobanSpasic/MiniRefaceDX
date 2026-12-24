@@ -4,6 +4,7 @@
 
 // RDX_Constants.h
 #pragma once
+#include "dx_engine_config.h"
 #include <cstdint>
 #include <array>
 #include <cmath>
@@ -287,14 +288,6 @@ inline const float SEMITONE_LUT[LFO_SEMITONE_LUT_ENTRIES] __attribute__((section
   6.450796e+02, 6.834380e+02, 7.240773e+02, 7.671332e+02, 8.127493e+02, 8.610779e+02, 9.122803e+02, 9.665273e+02, 
   1.024000e+03, 1.084890e+03, 1.149401e+03, 1.217748e+03, 1.290159e+03, 1.366876e+03, 1.448155e+03, 1.534266e+03
 };
-
-// Semitones offset to ratio
-inline __attribute__((always_inline)) float RAM_HOT(semitonesToRatio)(float offset) {
-    float idxf = offset + (float)LFO_SEMITONE_LUT_CENTER;
-    int idx    = (int)idxf ; // no guards cause we use 256 entries array, while theoretical max offset is 48 + 24 = 72, which equals 144 + 1 entries
-    float s0 = SEMITONE_LUT[idx];
-    return s0 + (idxf - (float)idx) * (SEMITONE_LUT[idx + 1] - s0);
-}
 
 constexpr float harmonics[8] = {
     1.000000f,   // H1
