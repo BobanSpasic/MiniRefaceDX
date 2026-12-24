@@ -234,7 +234,9 @@ void CKernel::handleMIDIPacket(USBMidiPort& port, unsigned cable,
         {
             port.sysexActive = true;
             port.sysexOverflow = false;
-            port.sysexLength = 0;
+            port.sysexLength = 1;
+            port.sysexBuffer[0] = byte;
+            continue;
         }
 
         if (port.sysexActive)
