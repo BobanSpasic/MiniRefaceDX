@@ -78,13 +78,16 @@ int main() {
     assert(tuneLength == 4);
     assert(panel.handle(RefaceDxPanelEvent::Select));
     assert(panel.editing());
+    // Byte 0 is fixed at zero by Yamaha's system-data table. The next
+    // two bytes have legal ranges 0..7 and 0..15 respectively.
+    assert(panel.handle(RefaceDxPanelEvent::Select));
     assert(panel.handle(RefaceDxPanelEvent::Next));
     assert(panel.handle(RefaceDxPanelEvent::Select));
     assert(panel.handle(RefaceDxPanelEvent::Next));
     uint8_t newTune[16] = {};
     assert(panel.editor().read(2, newTune, sizeof(newTune), tuneLength));
-    assert(tuneLength == 4 && newTune[0] != oldTune[0] &&
-           newTune[1] != oldTune[1] && newTune[2] == oldTune[2] &&
+    assert(tuneLength == 4 && newTune[0] == oldTune[0] &&
+           newTune[1] != oldTune[1] && newTune[2] != oldTune[2] &&
            newTune[3] == oldTune[3]);
     assert(panel.handle(RefaceDxPanelEvent::Back));
     assert(!panel.editing());
