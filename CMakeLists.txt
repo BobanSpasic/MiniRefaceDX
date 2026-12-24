@@ -91,3 +91,14 @@ minirefacedx_test(reface_dx_din_midi_input_test
 
 minirefacedx_test(reface_dx_circle_input_test
     tests/reface_dx_circle_input_test.cpp reface_dx_circle_input)
+
+add_executable(reface_dx_circle_config_test
+    tests/reface_dx_circle_config_test.cpp
+    platform/circle/reface_dx_circle_config.cpp)
+target_compile_features(reface_dx_circle_config_test PRIVATE cxx_std_11)
+if(MSVC)
+    target_compile_options(reface_dx_circle_config_test PRIVATE /W4)
+else()
+    target_compile_options(reface_dx_circle_config_test PRIVATE -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti)
+endif()
+add_test(NAME reface_dx_circle_config COMMAND reface_dx_circle_config_test)
