@@ -82,3 +82,12 @@ minirefacedx_test(rdx_effects_regression_test
 
 minirefacedx_test(rdx_synth_block_equivalence_test
     tests/rdx_synth_block_equivalence_test.cpp rdx_synth_block_equivalence)
+
+minirefacedx_test(reface_dx_panel_test
+    tests/reface_dx_panel_test.cpp reface_dx_panel)
+
+minirefacedx_test(reface_dx_din_midi_input_test
+    tests/reface_dx_din_midi_input_test.cpp reface_dx_din_midi_input)
+
+minirefacedx_test(reface_dx_circle_input_test
+    tests/reface_dx_circle_input_test.cpp reface_dx_circle_input)

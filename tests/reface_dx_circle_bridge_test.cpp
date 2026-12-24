@@ -65,6 +65,20 @@ int main() {
     assert(bridge.processPendingMidi(1319) == 0);
     assert(bridge.processPendingMidi(1320) == 0); // 300 ms Active-sensing timeout.
     assert(bridge.droppedPackets() == 0);
+
+    // A 241-byte Reface DX voice bulk transfer arrives as about 81 USB-MIDI
+    // event packets. The callback queue must hold the complete burst.
+    for (unsigned i = 0; i < 81; ++i) {
+        const uint8_t fragment[3] = {
+            static_cast<uint8_t>(i == 0 ? 0xF0 : 0x01),
+            0x02,
+            static_cast<uint8_t>(i == 80 ? 0xF7 : 0x03)
+        };
+        assert(bridge.onMidiStreamBytes(fragment, sizeof(fragment),
+                                        &destination, 3, 1330 + i));
+    }
+    assert(bridge.processPendingMidi(1420) == 81);
+    assert(bridge.droppedPackets() == 0);
     for (uint32_t i = 0; i < RefaceDxCircleBridge::kQueueCapacity - 1; ++i)
         assert(bridge.onMidiMessage(0xB0, 7, static_cast<uint8_t>(i & 0x7F),
                                     1400 + i));
