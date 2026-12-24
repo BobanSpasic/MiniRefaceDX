@@ -91,7 +91,11 @@ int main()
     writeConfig(
         "Display=ST7789\n"
         "SPIMode=9\n"
+        "SPIBus=99\n"
         "SPIClockKHz=0\n"
+        "ST7789Select=3\n"
+        "LCDI2CAddress=256\n"
+        "MIDIBaudRate=1\n"
         "ST7789Width=999\n"
         "ST7789Height=1\n"
         "ST7789Rotation=45\n"
@@ -99,7 +103,9 @@ int main()
     RefaceDxCircleConfig invalid;
     assert(invalid.load("reface_dx_circle_test.ini"));
     assert(invalid.display == DisplayType::ST7789);
-    assert(invalid.spiMode == 0 && invalid.spiClockKHz == 15000);
+    assert(invalid.spiMode == 0 && invalid.spiBus == 0);
+    assert(invalid.spiClockKHz == 15000 && invalid.st7789Select == 0);
+    assert(invalid.lcdI2cAddress == 0x27 && invalid.midiBaudRate == 31250);
     assert(invalid.st7789Width == 240 && invalid.st7789Height == 240);
     assert(invalid.st7789Rotation == 0);
     assert(invalid.lcdRows == 2);
