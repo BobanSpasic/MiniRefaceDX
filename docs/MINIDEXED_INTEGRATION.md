@@ -20,6 +20,7 @@ The existing MiniDexed SD-card loader uses standard C file operations (opendir, 
 - RefaceDxEditor: display-independent menu/parameter model.
 - RefaceDxPanel: portable front-panel controller with page navigation, bounded parameter editing, program selection (including empty slots), automatic preservation of unsaved voice edits when changing programs and explicit voice/system save operations. It accepts a tiny two-line display interface and normalized button/encoder events; it does not depend on MiniDexed's DX7 CUIMenu.
 - RefaceDxCircleDisplayAdapter: wraps a Circle-compatible character device and writes the two panel rows using MiniDexed's ANSI cursor-positioning convention. Board-specific LCD initialization and GPIO/encoder event wiring remain platform responsibilities.
+- RefaceDxCirclePanelInput: maps the original MiniDexed button actions (previous/next/back/select/home/program up/down) and rotary-encoder turn/press/long-press gestures onto RefaceDxPanel events. It is deliberately a callback bridge, not a GPIO driver; the standalone app still needs its configured physical pin/display setup before these callbacks are registered.
 
 See [the Circle hook guide](MINIDEXED_CIRCLE_HOOKS.md) for the concrete CMiniDexed, CMIDIDevice and ProcessSound integration points.
 
