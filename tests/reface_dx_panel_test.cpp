@@ -73,16 +73,17 @@ int main() {
     assert(panel.editor().page() == RefaceDxMenuPage::System);
     panel.editor().selectParameter(2); // four-byte Master Tune field
     uint8_t oldTune[16] = {};
-    assert(panel.editor().read(2, oldTune, sizeof(oldTune), length));
-    assert(length == 4);
+    size_t tuneLength = 0;
+    assert(panel.editor().read(2, oldTune, sizeof(oldTune), tuneLength));
+    assert(tuneLength == 4);
     assert(panel.handle(RefaceDxPanelEvent::Select));
     assert(panel.editing());
     assert(panel.handle(RefaceDxPanelEvent::Next));
     assert(panel.handle(RefaceDxPanelEvent::Select));
     assert(panel.handle(RefaceDxPanelEvent::Next));
     uint8_t newTune[16] = {};
-    assert(panel.editor().read(2, newTune, sizeof(newTune), length));
-    assert(length == 4 && newTune[0] != oldTune[0] &&
+    assert(panel.editor().read(2, newTune, sizeof(newTune), tuneLength));
+    assert(tuneLength == 4 && newTune[0] != oldTune[0] &&
            newTune[1] != oldTune[1] && newTune[2] == oldTune[2] &&
            newTune[3] == oldTune[3]);
     assert(panel.handle(RefaceDxPanelEvent::Back));
