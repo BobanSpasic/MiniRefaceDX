@@ -76,8 +76,14 @@ the bounded bridge and sends queued Yamaha replies back through the same USB
 MIDI device. Audio rendering is performed in the application loop and the
 Circle DMA driver consumes the PCM queue; the engine is not called from the
 DMA interrupt. The app currently supports one USB MIDI device and PWM output.
-DIN MIDI, original MiniDexed display/button integration, cross-build/boot
-validation and physical Reface DX tests remain outstanding.
+DIN MIDI is available on the selected Circle UART at 31.25 kbit/s. The default
+UART device is 0 (GPIO14 RX / GPIO15 TX on Pi 4); override
+`MINIREFACEDX_DIN_UART_DEVICE` at compile time to select another Pi 4 UART.
+If the selected pins are also used by a serial console, disable or move that
+console before connecting DIN MIDI. The app currently supports one USB MIDI
+device plus the DIN UART. Original MiniDexed display/button integration,
+successful cross-build/boot validation and physical Reface DX tests remain
+outstanding.
 
 ## Why these are the selected modules
 
