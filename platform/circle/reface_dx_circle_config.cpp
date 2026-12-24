@@ -62,7 +62,7 @@ RefaceDxCircleConfig::RefaceDxCircleConfig()
   st7789Enabled(false), st7789Data(22), st7789Select(0),
   st7789Reset(23), st7789Backlight(0), st7789Width(240),
   st7789Height(240), st7789Rotation(0), st7789SmallFont(false),
-  dinUartDevice(0), midiBaudRate(31250),
+  midiBaudRate(31250),
   panelPrevPin(0), panelNextPin(0), panelBackPin(0),
   panelSelectPin(0), panelHomePin(0), panelProgramPrevPin(0),
   panelProgramNextPin(0), panelEncoderClockPin(0),
@@ -145,7 +145,6 @@ bool RefaceDxCircleConfig::load(const char* path)
         assignNumber(key, value, "ST7789Rotation", st7789Rotation);
         assignBool(key, value, "ST7789SmallFont", st7789SmallFont);
 
-        assignNumber(key, value, "DINUARTDevice", dinUartDevice);
         assignNumber(key, value, "MIDIBaudRate", midiBaudRate);
         assignNumber(key, value, "ButtonPinPrev", panelPrevPin);
         assignNumber(key, value, "ButtonPinNext", panelNextPin);
