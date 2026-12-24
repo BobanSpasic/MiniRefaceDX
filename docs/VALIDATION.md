@@ -43,6 +43,6 @@ See [DEVICE_TEST_PROCEDURE.md](DEVICE_TEST_PROCEDURE.md) for the required Raspbe
 
 ## Current evidence
 
-GitHub Actions run [51458358714](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51458358714) passed all 22 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, callback bridge and transmit queue.
+GitHub Actions run [51542836392](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51542836392) passed all 30 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, callback bridge, transmit queue, amplitude-modulation clamping and exact block-renderer equivalence.
 
-All host targets also passed with -fno-exceptions and -fno-rtti enabled. No Circle firmware build, Pi 4 timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
+The 32-sample block renderer matches the sample renderer bit-for-bit across 12 algorithms, all three play modes, chunk lengths 0–32, note-off/retrigger and live operator edits; scratch-tail sentinels are checked. The separate Circle platform branch also has a successful Pi 4 cross-build, but no Pi 4 hardware boot/timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
