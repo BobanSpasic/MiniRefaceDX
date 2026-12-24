@@ -26,7 +26,8 @@ public:
                             unsigned encoderDataPin, unsigned encoderSwitchPin)
         : panel_(panel), encoderClock_(0), encoderData_(0), encoderSwitch_(0),
           encoderState_(0), encoderSteps_(0), switchPressed_(false),
-          switchLongSent_(false), switchDownAt_(0) {
+          switchLongSent_(false), switchDownAt_(0), switchStable_(1),
+          switchCandidate_(1), switchCandidateSince_(0) {
         const unsigned pins[7] = {previousPin, nextPin, backPin, selectPin,
             homePin, programPreviousPin, programNextPin};
         const ui::RefaceDxPanelEvent events[7] = {
@@ -63,6 +64,9 @@ public:
         // poll, so its long-press timer starts from a real timestamp.
         switchPressed_ = false;
         switchLongSent_ = false;
+        switchStable_ = 1;
+        switchCandidate_ = 1;
+        switchCandidateSince_ = 0;
         return true;
     }
 
@@ -100,19 +104,28 @@ public:
         }
 
         if (encoderSwitch_) {
-            const bool down = encoderSwitch_->Read() == 0;
-            if (down && !switchPressed_) {
-                switchPressed_ = true;
-                switchLongSent_ = false;
-                switchDownAt_ = nowUs;
-            } else if (down && switchPressed_ && !switchLongSent_ &&
-                       static_cast<uint32_t>(nowUs - switchDownAt_) >= 800000u) {
+            const unsigned sample = encoderSwitch_->Read();
+            if (sample != switchCandidate_) {
+                switchCandidate_ = sample;
+                switchCandidateSince_ = nowUs;
+            } else if (sample != switchStable_ &&
+                       static_cast<uint32_t>(nowUs - switchCandidateSince_) >= 20000u) {
+                switchStable_ = sample;
+                if (switchStable_ == 0) {
+                    switchPressed_ = true;
+                    switchLongSent_ = false;
+                    switchDownAt_ = nowUs;
+                } else if (switchPressed_) {
+                    switchPressed_ = false;
+                    if (!switchLongSent_)
+                        panel_.handle(ui::RefaceDxPanelEvent::Select);
+                }
+            }
+
+            if (switchPressed_ && !switchLongSent_ &&
+                static_cast<uint32_t>(nowUs - switchDownAt_) >= 800000u) {
                 switchLongSent_ = true;
                 panel_.handle(ui::RefaceDxPanelEvent::Save);
-            } else if (!down && switchPressed_) {
-                switchPressed_ = false;
-                if (!switchLongSent_)
-                    panel_.handle(ui::RefaceDxPanelEvent::Select);
             }
         }
     }
@@ -136,6 +149,9 @@ private:
     bool switchPressed_;
     bool switchLongSent_;
     uint32_t switchDownAt_;
+    unsigned switchStable_;
+    unsigned switchCandidate_;
+    uint32_t switchCandidateSince_;
 };
 
 } // namespace circle
