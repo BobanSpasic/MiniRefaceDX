@@ -85,6 +85,22 @@ int main()
     assert(gpio.lcdPinData4 == 22 && gpio.lcdPinData7 == 25);
     assert(gpio.midiBaudRate == 31250);
 
+    writeConfig(
+        "Display=ST7789\n"
+        "SPIMode=9\n"
+        "SPIClockKHz=0\n"
+        "ST7789Width=999\n"
+        "ST7789Height=1\n"
+        "ST7789Rotation=45\n"
+        "LCDRows=99\n");
+    RefaceDxCircleConfig invalid;
+    assert(invalid.load("reface_dx_circle_test.ini"));
+    assert(invalid.display == DisplayType::ST7789);
+    assert(invalid.spiMode == 0 && invalid.spiClockKHz == 15000);
+    assert(invalid.st7789Width == 240 && invalid.st7789Height == 240);
+    assert(invalid.st7789Rotation == 0);
+    assert(invalid.lcdRows == 2);
+
     std::remove("reface_dx_circle_test.ini");
     return 0;
 }
