@@ -24,7 +24,7 @@ Initialize the platform dependencies with `scripts/init-circle-submodules.sh`. B
 
 ## Current integration boundary
 
-The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. A first standalone Circle application now connects the runtime to PWM audio, USB MIDI input, deferred USB SysEx output and SD-card persistence. It is not yet the finished MiniDexed-style synthesizer: DIN MIDI, the original MiniDexed screen/button wiring, Pi 4 build/boot validation and real-device testing remain outstanding.
+The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. A first standalone Circle application now connects the runtime to PWM audio, USB MIDI, 31.25 kbit/s DIN UART MIDI input/output, deferred SysEx replies over the originating transport and SD-card persistence. The DIN stream parser handles running status, interleaved real-time bytes and fragmented large SysEx. It is not yet the finished MiniDexed-style synthesizer: the original MiniDexed screen/button wiring, Pi 4 hardware boot/timing validation and real-device testing remain outstanding.
 
 ## Validation status
 
