@@ -19,6 +19,9 @@ CKernel::CKernel()
   m_DINDestination{&m_TxQueue, 0},
   m_Bridge(minirefacedx::platform::minidexed::enqueueRefaceDxSysEx,
            "/reface/voice"),
+  m_PanelDisplay(),
+  m_Panel(m_Bridge.runtime(), m_PanelDisplay),
+  m_pPanelInput(0),
   m_Sound(&mInterrupt, SAMPLE_RATE, kCircleSoundChunkWords),
   m_DINSerial(0, FALSE, MINIREFACEDX_DIN_UART_DEVICE),
   m_DINMidiInput(m_Bridge, &m_DINDestination),
@@ -49,6 +52,25 @@ CStdlibApp::TShutdownMode CKernel::Run()
                       "Cannot initialize Reface DX runtime");
         return ShutdownHalt;
     }
+
+    m_Panel.draw();
+    m_pPanelInput = new minirefacedx::platform::circle::RefaceDxCircleGPIOInput(
+        m_Panel,
+        MINIREFACEDX_PANEL_PREV_PIN, MINIREFACEDX_PANEL_NEXT_PIN,
+        MINIREFACEDX_PANEL_BACK_PIN, MINIREFACEDX_PANEL_SELECT_PIN,
+        MINIREFACEDX_PANEL_HOME_PIN, MINIREFACEDX_PANEL_PROGRAM_PREV_PIN,
+        MINIREFACEDX_PANEL_PROGRAM_NEXT_PIN, MINIREFACEDX_PANEL_ENCODER_CLK_PIN,
+        MINIREFACEDX_PANEL_ENCODER_DT_PIN, MINIREFACEDX_PANEL_ENCODER_SW_PIN);
+    if (!m_pPanelInput->initialize())
+    {
+        delete m_pPanelInput;
+        m_pPanelInput = 0;
+        mLogger.Write(GetKernelName(), LogPanic,
+                      "Invalid Reface DX panel encoder pin configuration");
+        return ShutdownHalt;
+    }
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "Reface DX panel active (stdio display; GPIO pins configurable)");
 
     m_DINDestination.device = &m_DINSerial;
     m_bDINReady = m_DINSerial.Initialize(
@@ -87,7 +109,10 @@ CStdlibApp::TShutdownMode CKernel::Run()
         if (bPlugAndPlayUpdated)
             connectMIDIDevice();
 
-        const uint32_t nowMs = CTimer::GetClockTicks() / 1000u;
+        const uint32_t nowUs = CTimer::GetClockTicks();
+        if (m_pPanelInput != 0)
+            m_pPanelInput->process(nowUs);
+        const uint32_t nowMs = nowUs / 1000u;
         pollDINMidiInput(nowMs);
         m_Bridge.processPendingMidi(nowMs);
         drainSysExOutput();
@@ -107,6 +132,8 @@ CStdlibApp::TShutdownMode CKernel::Run()
     }
 
     m_Sound.Cancel();
+    delete m_pPanelInput;
+    m_pPanelInput = 0;
     return ShutdownHalt;
 }
 
