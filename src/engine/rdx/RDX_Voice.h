@@ -5,6 +5,7 @@
 // RDX_Voice.h
 #pragma once
 #include <cmath>
+#include "dx_engine_config.h"
 #include "RDX_Types.h"
 #include "RDX_Constants.h"
 #include "RDX_Operator.h"
