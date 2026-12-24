@@ -67,6 +67,32 @@ int main() {
     assert(panel.handle(RefaceDxPanelEvent::Home));
     assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
 
+    // Multi-byte system values are edited as bounded 7-bit bytes. Select
+    // advances the byte cursor and Back exits without losing other bytes.
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::System);
+    panel.editor().selectParameter(2); // four-byte Master Tune field
+    uint8_t oldTune[16] = {};
+    assert(panel.editor().read(2, oldTune, sizeof(oldTune), length));
+    assert(length == 4);
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.editing());
+    assert(panel.handle(RefaceDxPanelEvent::Next));
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.handle(RefaceDxPanelEvent::Next));
+    uint8_t newTune[16] = {};
+    assert(panel.editor().read(2, newTune, sizeof(newTune), length));
+    assert(length == 4 && newTune[0] != oldTune[0] &&
+           newTune[1] != oldTune[1] && newTune[2] == oldTune[2] &&
+           newTune[3] == oldTune[3]);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(!panel.editing());
+    assert(panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::Save));
+    assert(!panel.dirty() && panel.lastOperationOk());
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
+
     // Algorithm parameter is item 4 and has the legal range 0..11.
     for (unsigned i = 0; i < 4; ++i)
         assert(panel.handle(RefaceDxPanelEvent::Next));
