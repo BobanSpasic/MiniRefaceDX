@@ -55,15 +55,32 @@ public:
     }
 
     void __attribute__((always_inline, hot)) RAM_HOT(renderAudioBlock)(float* outL, float* outR, uint32_t len = DMA_BUFFER_LEN) {
-        float sample = 0.f;
-        for (int i = 0; i < MAX_VOICES; i++) {
-            if (!voices_[i].isActive()) continue; // skip idle voices — re-synced on noteOn via syncLFO()
-            voices_[i].updateLfo();
+        for (int voice = 0; voice < MAX_VOICES; ++voice) {
+            if (voices_[voice].isActive())
+                voices_[voice].updateLfo();
         }
-        for (uint32_t i = 0; i < len; ++i) {
-            sample = process();
-            outL[i] = sample;
-            outR[i] = sample;
+
+        for (uint32_t offset = 0; offset < len; offset += RDX_RENDER_CHUNK) {
+            uint32_t count = len - offset;
+            if (count > RDX_RENDER_CHUNK)
+                count = RDX_RENDER_CHUNK;
+            float mix[RDX_RENDER_CHUNK] = {};
+
+            // Voice-major block processing retains the sample-major summation
+            // order for each output frame while keeping operator state local.
+            for (int voice = 0; voice < MAX_VOICES; ++voice) {
+                if (!voices_[voice].isActive())
+                    continue;
+                voices_[voice].renderChunk(renderScratch_, count,
+                    patch_.common.monoPoly != RDX_MODE_POLY);
+                for (uint32_t i = 0; i < count; ++i)
+                    mix[i] += renderScratch_.wave[0][i] * outputGain_;
+            }
+
+            for (uint32_t i = 0; i < count; ++i) {
+                outL[offset + i] = mix[i];
+                outR[offset + i] = mix[i];
+            }
         }
     }
 
@@ -231,4 +248,5 @@ private:
     float polyMixCoeff_ = 1.0f;
     float outputGain_ = 1.0f;
     int voiceUpdateIdx_ = 0;
+    RdxVoiceBlockScratch renderScratch_{};
 };
