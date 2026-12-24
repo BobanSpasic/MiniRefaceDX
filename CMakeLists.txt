@@ -38,6 +38,14 @@ minirefacedx_test(reface_dx_midi_adapter_test
     tests/reface_dx_midi_adapter_test.cpp reface_dx_midi_adapter)
 minirefacedx_test(reface_dx_voice_assembler_test
     tests/reface_dx_voice_assembler_test.cpp reface_dx_voice_assembler)
+minirefacedx_test(rdx_envelope_release_test
+    tests/rdx_envelope_release_test.cpp rdx_envelope_release)
+minirefacedx_test(rdx_voice_steal_attack_test
+    tests/rdx_voice_steal_attack_test.cpp rdx_voice_steal_attack)
+minirefacedx_test(rdx_lfo_continuity_test
+    tests/rdx_lfo_continuity_test.cpp rdx_lfo_continuity)
+minirefacedx_test(rdx_phase_modulation_test
+    tests/rdx_phase_modulation_test.cpp rdx_phase_modulation)
 minirefacedx_test(rdx_dc_filter_test
     tests/rdx_dc_filter_test.cpp rdx_dc_filter)
 minirefacedx_test(rdx_output_stage_test
@@ -54,8 +62,6 @@ minirefacedx_test(reface_dx_runtime_test
     tests/reface_dx_runtime_test.cpp reface_dx_runtime)
 minirefacedx_test(reface_dx_editor_test
     tests/reface_dx_editor_test.cpp reface_dx_editor)
-minirefacedx_test(reface_dx_panel_test
-    tests/reface_dx_panel_test.cpp reface_dx_panel)
 minirefacedx_test(reface_dx_callback_output_test
     tests/reface_dx_callback_output_test.cpp reface_dx_callback_output)
 minirefacedx_test(reface_dx_circle_bridge_test
@@ -65,7 +71,23 @@ minirefacedx_test(reface_dx_sysex_tx_queue_test
 minirefacedx_test(reface_dx_syx_file_test
     tests/reface_dx_syx_file_test.cpp reface_dx_syx_file)
 
+minirefacedx_test(rdx_amp_modulation_clamp_test
+    tests/rdx_amp_modulation_clamp_test.cpp rdx_amp_modulation_clamp)
+
+minirefacedx_test(rdx_block_equivalence_test
+    tests/rdx_block_equivalence_test.cpp rdx_block_equivalence)
+
+minirefacedx_test(rdx_effects_regression_test
+    tests/rdx_effects_regression_test.cpp rdx_effects_regression)
+
+minirefacedx_test(rdx_synth_block_equivalence_test
+    tests/rdx_synth_block_equivalence_test.cpp rdx_synth_block_equivalence)
+
+minirefacedx_test(reface_dx_panel_test
+    tests/reface_dx_panel_test.cpp reface_dx_panel)
+
 minirefacedx_test(reface_dx_din_midi_input_test
     tests/reface_dx_din_midi_input_test.cpp reface_dx_din_midi_input)
+
 minirefacedx_test(reface_dx_circle_input_test
     tests/reface_dx_circle_input_test.cpp reface_dx_circle_input)
