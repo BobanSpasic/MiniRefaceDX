@@ -82,7 +82,15 @@ public:
         case RefaceDxPanelEvent::Home:
             editing_ = false;
             editingName_ = false;
-            editor_.setPage(RefaceDxMenuPage::VoiceCommon);
+            if (editor_.page() == RefaceDxMenuPage::Operator) {
+                editor_.setOperatorIndex(
+                    static_cast<uint8_t>((editor_.operatorIndex() + 1) % 4));
+            } else if (editor_.page() == RefaceDxMenuPage::Effects) {
+                editor_.setEffectSlot(
+                    static_cast<uint8_t>((editor_.effectSlot() + 1) % 2));
+            } else {
+                editor_.setPage(RefaceDxMenuPage::VoiceCommon);
+            }
             break;
         case RefaceDxPanelEvent::ProgramPrevious:
             return changeProgram(-1);
@@ -102,9 +110,21 @@ public:
         uint8_t bytes[16] = {};
         size_t length = 0;
 
-        std::snprintf(line, sizeof(line), "%-12.12s P%02u%s",
-                      editor_.pageName(), runtime_.currentProgram(),
-                      (editing_ || dirty()) ? "*" : "");
+        if (editor_.page() == RefaceDxMenuPage::Operator) {
+            std::snprintf(line, sizeof(line), "OP%u P%02u%s",
+                          static_cast<unsigned>(editor_.operatorIndex() + 1),
+                          runtime_.currentProgram(),
+                          (editing_ || dirty()) ? "*" : "");
+        } else if (editor_.page() == RefaceDxMenuPage::Effects) {
+            std::snprintf(line, sizeof(line), "FX%u P%02u%s",
+                          static_cast<unsigned>(editor_.effectSlot() + 1),
+                          runtime_.currentProgram(),
+                          (editing_ || dirty()) ? "*" : "");
+        } else {
+            std::snprintf(line, sizeof(line), "%-12.12s P%02u%s",
+                          editor_.pageName(), runtime_.currentProgram(),
+                          (editing_ || dirty()) ? "*" : "");
+        }
         display_.writeLine(0, line);
 
         if (!editor_.parameter(editor_.selectedIndex(), parameter) ||
