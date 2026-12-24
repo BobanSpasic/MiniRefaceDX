@@ -1,165 +1,105 @@
-# MiniDexed integration findings
+# MiniDexed integration and hardware configuration
 
-MiniRefaceDX remains a separate repository; these notes define the adapter boundary and do not modify the original MiniDexed tree.
+MiniRefaceDX is a standalone Circle application in its own repository. The original MiniDexed source tree is not modified. This document describes the platform boundary, the current standalone implementation and its runtime hardware configuration.
 
-## Existing MiniDexed responsibilities
+## Platform boundary
 
-The original MiniDexed application uses Circle bare-metal services and provides audio, MIDI device enumeration/routing, configuration, SD-card access, display, buttons and its Dexed-specific menus. Its MIDI layer currently routes MIDI to DX7/TG instances and has DX7-oriented SysEx handling. Those structures cannot be reused as if Reface DX voice blocks or parameter addresses were DX7-compatible.
+The original MiniDexed project provides useful reference implementations for Circle audio, MIDI, SD-card access, display and input hardware. Its DX7/TG engine, DX7 SysEx assumptions and Dexed-specific `CUIMenu` are not reused as the Reface DX engine or panel model.
 
-The audio output path is CMiniDexed::ProcessSound. In the stereo/multi-core build it mixes TG output, adds MiniDexed's shared reverb, interleaves left/right samples, converts float to Q23 and writes the sound device. MiniRefaceDX should replace the tone-generator mix/reverb segment with RefaceDxAudioAdapter output while retaining the sound-device conversion and DMA write path. The mono build can use the mono adapter.
+MiniRefaceDX instead uses:
+- `RefaceDxRuntime` for the portable single-instance engine, MIDI/SysEx, voice store and system store.
+- `RefaceDxAudioAdapter` for mono/stereo audio buffers.
+- Circle application code under `platform/circle` for PWM audio, USB/DIN MIDI, SD-card storage, panel polling and display setup.
+- `RefaceDxEditor` and `RefaceDxPanel` for display-independent parameter navigation and editing.
 
-The existing MiniDexed SD-card loader uses standard C file operations (opendir, fopen, fread) for SysEx banks. MiniRefaceDX uses the same standard-library style for its per-program voice files and system settings file. The configured root directory must exist before runtime initialization.
+## Standalone Circle application
 
-## Adapter boundary now available
+The application mounts the SD card through Circle/Newlib, loads `minirefacedx.ini` from the card root, initializes the selected display and panel GPIO, then starts the portable runtime and audio/MIDI services.
 
-- RefaceDxRuntime: portable single-instance composition of engine, MIDI/SysEx, voice store, system store and audio adapter.
-- RefaceDxAudioAdapter and RefaceDxCircleBridge: planar engine output to interleaved stereo/mono float buffers and callback routing.
-- RefaceDxMidiAdapter: MIDI channel-message and incremental SysEx dispatch, including MIDI Control Mode, omni channel and Active Sensing.
-- RefaceDxSysExHandler: Yamaha identity, system-common and voice-dump commands.
-- RefaceDxFileProgramStore and RefaceDxSystemFileStore: SD/newlib-compatible persistence.
-- RefaceDxEditor: display-independent menu/parameter model.
-- RefaceDxPanel: portable front-panel controller with page navigation, bounded parameter editing, program selection (including empty slots), automatic preservation of unsaved voice edits when changing programs and explicit voice/system save operations. It accepts a tiny two-line display interface and normalized button/encoder events; it does not depend on MiniDexed's DX7 CUIMenu.
-- RefaceDxCircleCharacterDisplay: wraps any Circle character device (HD44780, SSD1306 or ST7789) and writes the two panel rows using MiniDexed's ANSI cursor-positioning convention.
-- RefaceDxCirclePanelInput: maps the original MiniDexed button actions (previous/next/back/select/home/program up/down) and rotary-encoder turn/press/long-press gestures onto RefaceDxPanel events. It is deliberately a callback bridge, not a GPIO driver; the standalone app still needs its configured physical pin/display setup before these callbacks are registered.
+- Stereo audio is rendered in the main application loop into Circle's PWM sound queue. Synthesis is not run from the DMA interrupt.
+- DIN MIDI uses a configurable Circle UART at the configured baud rate (default 31,250 bit/s).
+- Up to eight USB MIDI devices are connected concurrently. Each port has its own callback context, fragmented SysEx state and stable reply destination. Replies are routed to the originating transport and cable.
+- The panel polls active-low GPIO buttons and a quadrature encoder in the main loop. The GPIO scanner uses 20 ms debounce; a short encoder press selects and a long press saves.
+- Voice and system settings are persisted on the SD card. Voice slots are stored in four banks of eight programs.
 
-See [the Circle hook guide](MINIDEXED_CIRCLE_HOOKS.md) for the concrete CMiniDexed, CMIDIDevice and ProcessSound integration points.
+This is a standalone Circle app, not a patch to MiniDexed's original `CMiniDexed` lifecycle or display/menu application.
 
-## Circle bootstrap now present
+## Panel controls and navigation
 
-The repository now tracks the upstream-compatible `circle-stdlib` dependency
-as a pinned submodule. Its nested Circle and Circle-Newlib gitlinks are
-initialized by `scripts/init-circle-submodules.sh`; optional mbedTLS is not
-needed for the initial firmware.
+The panel provides Voice Common, Operator, Effects and System pages. Previous/Next select parameters; Select enters editing; Back returns/exits editing; Home returns to Voice Common or advances the selected operator/effect slot; program up/down changes the selected program; a long encoder press saves.
 
-A standalone `platform/circle` application and Pi 4 build script are present.
-It mounts the SD card through `CStdlibAppStdio`, initializes the portable
-runtime, renders audio in the main application loop into Circle's PWM sound
-queue, receives class-compliant USB MIDI packets and DIN UART MIDI at 31.25
-kbit/s, and drains queued Yamaha SysEx replies through the transport that
-originated the request. It deliberately keeps synthesis out of the DMA
-interrupt. Runtime diagnostics report render deadline and queue low-water
-statistics every five seconds. This is a separate Circle application, not yet
-a patch to CMiniDexed's original display/menu application.
+Single-byte parameters are edited within their declared ranges. The ten-character voice name is edited one character at a time. Multi-byte fields can be edited byte-by-byte using Yamaha-defined byte ranges; the current UI intentionally shows these as raw bytes, not semantic numeric values. Voice edits are saved before program changes; voice and system dirty states are tracked separately.
 
-## Circle work still outstanding
+## INI configuration
 
-1. Decide whether to keep the standalone Circle bootstrap or move the runtime
-   into the original CMiniDexed lifecycle. The original MiniDexed
-   `CUserInterface` hardware/display and `CUIButtons`/encoder drivers are
-   reusable, but its `CUIMenu` is coupled to `CMiniDexed` and Dexed-specific
-   parameter APIs. Reuse the display/input layer and bind it to
-   `RefaceDxEditor`; do not reuse the DX7 menu model.
-2. Multiple USB MIDI interfaces are now supported (up to eight simultaneously).
-   Each interface has its own callback context, SysEx framing state and stable
-   reply destination; USB virtual cables remain independently routed. DIN UART
-   remains an additional independent transport. Physical multi-interface hot-plug
-   testing is still required.
-3. HD44780 (GPIO or I2C backpack), SSD1306 (I2C) and ST7789 (SPI) display
-   drivers are now selectable from minirefacedx.ini. Physical wiring and
-   hardware verification are still required.
-4. Add graceful shutdown/recovery and richer storage diagnostics.
-5. Boot on Pi 4 and measure worst-case render time, queue depth and underruns
-   with eight voices and both effects slots. The runtime now logs deadline and
-   low-queue diagnostics, but no hardware measurements exist yet.
-6. Verify physical Reface DX SysEx and audio interoperability, then compare
-   hardware/reference WAV captures with `tools/compare_audio.py`.
+The Circle application reads `minirefacedx.ini` from the SD-card root. The repository root contains a complete example. The format is one `key=value` pair per line; blank lines and lines beginning with `#` or `;` are ignored, and inline `#` / `;` comments are accepted. Numeric values accept decimal or `0x`-prefixed hexadecimal notation. Unknown keys are ignored. Missing or invalid values retain/clamp to safe defaults. Editing the file does not require rebuilding firmware.
 
-The Pi 4 Circle cross-build now succeeds and uploads the ELF/kernel-image
-artifact. No Pi 4 hardware boot, timing measurement or physical Reface DX
-interoperability test has yet been recorded.
+The explicit `Display` key takes precedence. Without it, legacy MiniDexed-compatible selection uses `ST7789Enabled`, `SSD1306LCDI2CAddress` and `LCDEnabled`.
 
-
-### Standalone Circle panel wiring
-
-The Circle kernel now owns a `RefaceDxPanel` backed by the runtime and polls
-`RefaceDxCircleGPIOInput` from the main application loop. The GPIO scanner
-uses active-low pull-up inputs, 20 ms button debounce, quadrature encoder
-decoding, a short encoder press for Select, and an 800 ms hold for Save. It
-does not run panel/editor work in an interrupt handler.
-
-The default pin assignments are all disabled (GPIO 0 is reserved as the
-"not configured" sentinel). Set the following values in `minirefacedx.ini`
-for a wired panel:
-
-- `PANEL_PREV_PIN`, `PANEL_NEXT_PIN`, `PANEL_BACK_PIN`, `PANEL_SELECT_PIN`,
-  `PANEL_HOME_PIN`
-- `PANEL_PROGRAM_PREV_PIN`, `PANEL_PROGRAM_NEXT_PIN`
-- `PANEL_ENCODER_CLK_PIN`, `PANEL_ENCODER_DT_PIN`, `PANEL_ENCODER_SW_PIN`
-
-Pin numbers are Broadcom GPIO numbers. Configure only pins that are actually
-wired, and do not assign the same GPIO to multiple functions. All button
-inputs are active-low with internal pull-ups.
-
-## Standalone panel navigation
-
-The standalone panel uses Back to move to the preceding page (Voice Common → System → Effects → Operator → Voice Common). Home returns to Voice Common on the common/system pages; on the Operator page it advances the selected operator (1–4), and on Effects it switches between effect slots (1–2). The header identifies the active operator/effect slot. Select enters/exits one-byte editing. For multi-byte fields, Select advances the byte cursor and Previous/Next adjusts the selected raw 7-bit byte; Back exits editing. For the ten-character voice name, Select advances the character cursor and Previous/Next edits the printable character. A long encoder press saves pending changes.
-
-
-## Display drivers and configuration
-
-The Circle application reads `minirefacedx.ini` from the SD-card root. The
-format follows MiniDexed's properties file convention: one `key=value` pair
-per line, with `#` or `;` comments. Values are parsed as decimal or
-`0x`-prefixed hexadecimal numbers. Unknown keys are ignored, missing values
-retain safe defaults, and invalid dimensions/rotations are clamped before
-Circle drivers are constructed. The application does not need to be rebuilt
-when the INI file changes.
-
-Select the display with the explicit `Display` key:
-
-| Setting | Circle driver | Connection |
+| `Display` | Circle device | Connection |
 |---|---|---|
-| `Display=HD44780` | `CHD44780Device` | 4-bit GPIO or PCF8574 I2C backpack |
-| `Display=SSD1306` | `CSSD1306Device` | I2C, 128×32 or 128×64 |
-| `Display=ST7789` | `CST7789Display` + `CST7789Device` | SPI colour display |
-| `Display=Console` | stdio adapter | serial/console fallback |
+| `HD44780` | `CHD44780Device` | PCF8574 I²C backpack or direct 4-bit GPIO |
+| `SSD1306` | `CSSD1306Device` | I²C, 128×32 or 128×64 |
+| `ST7789` | `CST7789Display` + `CST7789Device` | SPI colour LCD |
+| `Console` | stdio/ANSI adapter | serial console |
 
 ### HD44780
 
-Use `LCDI2CAddress=0x27` (or commonly `0x3F`) for a PCF8574 backpack.
-Set `LCDI2CAddress=0` to use direct 4-bit GPIO wiring, configured with
-`LCDPinEnable`, `LCDPinRegisterSelect`, `LCDPinReadWrite` and
-`LCDPinData4` through `LCDPinData7`. Set `LCDColumns` and `LCDRows`
-to match the module. The default configuration selects a 16×2 HD44780
-backpack at address 0x27.
+The default configuration is a 16×2 HD44780 with a PCF8574 I²C backpack at address `0x27`:
+
+```ini
+Display=HD44780
+LCDEnabled=1
+LCDI2CAddress=0x27
+LCDColumns=16
+LCDRows=2
+```
+
+Use `0x3F` if that is the backpack's address. Set `LCDI2CAddress=0` for direct 4-bit GPIO wiring, then configure `LCDPinEnable`, `LCDPinRegisterSelect`, `LCDPinReadWrite` and `LCDPinData4` through `LCDPinData7`.
 
 ### SSD1306
 
-Set `Display=SSD1306`, `SSD1306LCDI2CAddress=0x3C` (or 0x3D),
-`SSD1306LCDWidth=128`, and `SSD1306LCDHeight=32` or 64.
-`SSD1306LCDRotate` and `SSD1306LCDMirror` control orientation. The
-Circle character driver uses its 20-column text layout and double-height
-characters; the Reface DX panel uses the first two text rows.
+Set `Display=SSD1306`, `SSD1306LCDI2CAddress=0x3C` (or `0x3D`), `SSD1306LCDWidth=128` and `SSD1306LCDHeight=32` or `64`. `SSD1306LCDRotate` and `SSD1306LCDMirror` control orientation. If the address is omitted/zero, the driver defaults to `0x3C`.
 
 ### ST7789
 
-Set `Display=ST7789` and configure `SPIBus`, `SPIMode`,
-`SPIClockKHz`, `ST7789Data` (D/C GPIO), `ST7789Select` (CE0/CE1),
-optional `ST7789Reset` and `ST7789Backlight`, `ST7789Width`,
-`ST7789Height`, and `ST7789Rotation` (0, 90, 180 or 270 degrees).
-`ST7789SmallFont=1` selects normal 8×16 cells; zero selects the
-double-width/double-height text. The visible character grid is reduced to
-fit the configured pixel dimensions.
+Set `Display=ST7789`. Configure `SPIBus`, `SPIMode`, `SPIClockKHz`, `ST7789Data` (D/C GPIO), `ST7789Select` (0=CE0, 1=CE1), optional `ST7789Reset` and `ST7789Backlight`, `ST7789Width`, `ST7789Height` and `ST7789Rotation` (0, 90, 180 or 270). `ST7789SmallFont=1` selects 8×16 cells; zero selects double-width/double-height text.
 
-### Panel GPIO and MIDI
+### GPIO buttons and encoder
 
-The same INI file configures `ButtonPinPrev`, `ButtonPinNext`,
-`ButtonPinBack`, `ButtonPinSelect`, `ButtonPinHome`,
-`ButtonPinPgmUp`, `ButtonPinPgmDown`, `EncoderEnabled`,
-`EncoderPinClock`, `EncoderPinData`, `EncoderPinSwitch`, `LongPressTimeout` and `MIDIBaudRate`.
-GPIO values are Broadcom pin numbers. Zero disables an input. The default
-button/encoder pins are disabled; enable only the controls physically wired.
+All GPIO numbers are Broadcom (BCM) numbers. GPIO 0 is the disabled/unconfigured sentinel for panel buttons and encoder pins. Configure only connected controls and do not assign one GPIO to multiple functions.
 
-On Raspberry Pi 4, the default I2C controller is obtained from Circle's
-`CMachineInfo` (normally I2C1 on GPIO2/SDA and GPIO3/SCL). SPI bus and
-chip-select pins follow Circle's Raspberry Pi 4 mapping. Ensure all
-connections share ground. Raspberry Pi GPIO is not 5 V tolerant: many
-5 V-powered LCD backpacks have 5 V I2C pull-ups, so use a suitable
-bidirectional level shifter or ensure the pull-ups are safely referenced
-to 3.3 V.
+| Function | INI key |
+|---|---|
+| Previous / Next / Back / Select / Home | `ButtonPinPrev`, `ButtonPinNext`, `ButtonPinBack`, `ButtonPinSelect`, `ButtonPinHome` |
+| Program previous / next | `ButtonPinPgmUp`, `ButtonPinPgmDown` |
+| Encoder enable | `EncoderEnabled` |
+| Encoder A / B / switch | `EncoderPinClock`, `EncoderPinData`, `EncoderPinSwitch` |
+| Long-press save threshold | `LongPressTimeout` (milliseconds; default 800) |
 
-If the selected display cannot initialize, the panel automatically falls
-back to stdio/serial output and audio/MIDI startup continues. The Circle
-display addon is built by `scripts/build-circle-pi4.sh`. The host test suite
-includes INI parser tests for all three physical display types. Actual
-display, wiring, and hardware operation still need validation on a Pi 4.
+Buttons are active-low with internal pull-ups. The encoder's short press maps to Select; a long press maps to Save.
+
+### DIN MIDI
+
+`MIDIBaudRate=31250` is the default DIN MIDI baud rate. The UART device and associated GPIO pin mapping are selected at build time using `DIN_UART_DEVICE`; see [Circle build instructions](CIRCLE_SUBMODULES_AND_BUILD.md). USB MIDI does not use this baud setting.
+
+## Raspberry Pi electrical precautions
+
+The default Pi 4 I²C controller is normally I²C1 on GPIO2/SDA and GPIO3/SCL. Confirm the selected Circle mapping and wiring for the actual board. SPI bus/chip-select pins follow Circle's Pi 4 mapping.
+
+All connected devices must share ground. Raspberry Pi GPIO is not 5 V tolerant. Many 5 V-powered LCD backpacks pull I²C SDA/SCL up to 5 V; use a suitable bidirectional level shifter or ensure pull-ups are safely referenced to 3.3 V before connecting the backpack.
+
+## Display failure behavior
+
+If the selected physical display cannot initialize, the application falls back to stdio/serial panel output; audio and MIDI startup continue. The host test suite covers INI parsing and selection/fallback configuration, but it does not verify physical display wiring, controller variants or panel operation on a Pi 4.
+
+## Remaining hardware validation
+
+The Circle Pi 4 firmware cross-build and host tests pass in CI. The following still require physical hardware:
+1. Boot the image on a Raspberry Pi 4 and verify SD-card mount, audio and MIDI.
+2. Verify the user's HD44780 I²C backpack, then test SSD1306 and ST7789 on their respective hardware.
+3. Test buttons/encoder and simultaneous USB/DIN traffic, including USB hot-plug and independent SysEx replies.
+4. Measure render deadlines, queue depth and audio underruns at maximum intended polyphony with both effects slots active.
+5. Exchange voice/system dumps with a physical Reface DX and compare captured audio.
+
+See [the device test procedure](DEVICE_TEST_PROCEDURE.md) for the test sequence.
