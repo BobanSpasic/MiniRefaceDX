@@ -15,7 +15,6 @@ static const unsigned kSoundQueueFrames = 512;       // four DMA buffers of preb
 CKernel::CKernel()
 : CStdlibAppStdio("MiniRefaceDX"),
   m_TxQueue(),
-  m_MIDIDestination{&m_TxQueue, 0},
   m_DINDestination{&m_TxQueue, 0},
   m_Bridge(minirefacedx::platform::minidexed::enqueueRefaceDxSysEx,
            "/reface/voice"),
@@ -25,8 +24,6 @@ CKernel::CKernel()
   m_Sound(&mInterrupt, SAMPLE_RATE, kCircleSoundChunkWords),
   m_DINSerial(0, FALSE, MINIREFACEDX_DIN_UART_DEVICE),
   m_DINMidiInput(m_Bridge, &m_DINDestination),
-  m_pMIDIDevice(0),
-  m_bSysExActive(false),
   m_bDINReady(false),
   m_LastInputDrops(0),
   m_LastOutputDrops(0),
@@ -36,6 +33,16 @@ CKernel::CKernel()
   m_QueueLowEvents(0),
   m_MinQueuedFrames(0xFFFFFFFFu)
 {
+    for (unsigned i = 0; i < kUSBMidiPortCount; ++i)
+    {
+        m_USBPorts[i].owner = this;
+        m_USBPorts[i].device = 0;
+        m_USBPorts[i].destination.queue = &m_TxQueue;
+        m_USBPorts[i].destination.device = 0;
+        m_USBPorts[i].sysexActive = false;
+        m_USBPorts[i].sysexOverflow = false;
+        m_USBPorts[i].sysexLength = 0;
+    }
 }
 
 CStdlibApp::TShutdownMode CKernel::Run()
@@ -45,6 +52,14 @@ CStdlibApp::TShutdownMode CKernel::Run()
 
     (void) mkdir("/reface", 0777);
     (void) mkdir("/reface/voice", 0777);
+    struct stat voiceDirectoryInfo;
+    if (stat("/reface/voice", &voiceDirectoryInfo) != 0 ||
+        !S_ISDIR(voiceDirectoryInfo.st_mode))
+    {
+        mLogger.Write(GetKernelName(), LogPanic,
+                      "SD storage unavailable: /reface/voice is not a directory");
+        return ShutdownHalt;
+    }
 
     if (!m_Bridge.initialize())
     {
@@ -52,6 +67,10 @@ CStdlibApp::TShutdownMode CKernel::Run()
                       "Cannot initialize Reface DX runtime");
         return ShutdownHalt;
     }
+
+    if (!m_Bridge.runtime().storageReady())
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Voice/system storage not writable; edits may not survive reboot");
 
     m_Panel.draw();
     m_pPanelInput = new minirefacedx::platform::circle::RefaceDxCircleGPIOInput(
@@ -107,7 +126,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
     {
         const boolean bPlugAndPlayUpdated = mUSBHCI.UpdatePlugAndPlay();
         if (bPlugAndPlayUpdated)
-            connectMIDIDevice();
+            connectMIDIDevices();
 
         const uint32_t nowUs = CTimer::GetClockTicks();
         if (m_pPanelInput != 0)
@@ -137,80 +156,162 @@ CStdlibApp::TShutdownMode CKernel::Run()
     return ShutdownHalt;
 }
 
-void CKernel::connectMIDIDevice()
+void CKernel::connectMIDIDevices()
 {
-    if (m_pMIDIDevice != 0)
-        return;
+    // Circle assigns USB MIDI device names umidi1, umidi2, ... . Scan the
+    // complete USB MIDI name range and attach every device, not just the
+    // first interface. Eight stable slots keep callback contexts and queued
+    // SysEx destinations valid for the lifetime of each connection.
+    for (unsigned unit = 1; unit <= 16; ++unit)
+    {
+        char name[16];
+        std::snprintf(name, sizeof(name), "umidi%u", unit);
+        CDevice* pDevice = CDeviceNameService::Get()->GetDevice(name, FALSE);
+        if (pDevice == 0)
+            continue;
 
-    CDevice* pDevice =
-        CDeviceNameService::Get()->GetDevice("umidi1", FALSE);
-    if (pDevice == 0)
-        return;
+        CUSBMIDIDevice* midiDevice = static_cast<CUSBMIDIDevice*>(pDevice);
+        bool alreadyConnected = false;
+        USBMidiPort* freePort = 0;
+        for (unsigned i = 0; i < kUSBMidiPortCount; ++i)
+        {
+            if (m_USBPorts[i].device == midiDevice)
+            {
+                alreadyConnected = true;
+                break;
+            }
+            if (freePort == 0 && m_USBPorts[i].device == 0)
+                freePort = &m_USBPorts[i];
+        }
+        if (alreadyConnected || freePort == 0)
+            continue;
 
-    m_pMIDIDevice = static_cast<CUSBMIDIDevice*>(pDevice);
-    m_MIDIDestination.device = m_pMIDIDevice;
-    m_pMIDIDevice->RegisterRemovedHandler(USBDeviceRemovedHandler, this);
-    m_pMIDIDevice->RegisterPacketHandler(MIDIPacketHandler, this);
-
-    mLogger.Write(GetKernelName(), LogNotice,
-                  "USB MIDI device connected");
+        freePort->device = midiDevice;
+        freePort->destination.device = midiDevice;
+        freePort->sysexActive = false;
+        freePort->sysexOverflow = false;
+        freePort->sysexLength = 0;
+        midiDevice->RegisterRemovedHandler(USBDeviceRemovedHandler, freePort);
+        midiDevice->RegisterPacketHandler(MIDIPacketHandler, freePort);
+        mLogger.Write(GetKernelName(), LogNotice,
+                      "USB MIDI device connected: %s", name);
+    }
 }
 
 void CKernel::MIDIPacketHandler(unsigned cable, u8* packet, unsigned length,
                                 unsigned device, void* context)
 {
     (void) device;
-    CKernel* self = static_cast<CKernel*>(context);
-    if (self != 0)
-        self->handleMIDIPacket(cable, packet, length);
+    USBMidiPort* port = static_cast<USBMidiPort*>(context);
+    if (port != 0 && port->owner != 0)
+        port->owner->handleMIDIPacket(*port, cable, packet, length);
 }
 
 void CKernel::USBDeviceRemovedHandler(CDevice* device, void* context)
 {
-    CKernel* self = static_cast<CKernel*>(context);
-    if (self != 0 && self->m_pMIDIDevice == device)
+    USBMidiPort* port = static_cast<USBMidiPort*>(context);
+    if (port != 0 && port->owner != 0 && port->device == device)
     {
-        self->m_pMIDIDevice = 0;
-        self->m_MIDIDestination.device = 0;
-        self->m_bSysExActive = false;
+        CKernel* self = port->owner;
+        port->device = 0;
+        port->destination.device = 0;
+        port->sysexActive = false;
+        port->sysexOverflow = false;
+        port->sysexLength = 0;
         self->mLogger.Write(self->GetKernelName(), LogNotice,
                             "USB MIDI device disconnected");
     }
 }
 
-void CKernel::handleMIDIPacket(unsigned cable, const u8* packet,
-                               unsigned length)
+void CKernel::handleMIDIPacket(USBMidiPort& port, unsigned cable,
+                               const u8* packet, unsigned length)
 {
     if (packet == 0 || length == 0 || length > 3)
         return;
 
     const uint32_t nowMs = CTimer::GetClockTicks() / 1000u;
-    const bool startsSysEx = packet[0] == 0xF0;
-    if (m_bSysExActive || startsSysEx)
+    for (unsigned i = 0; i < length; ++i)
     {
-        (void) m_Bridge.onMidiStreamBytes(
-            packet, length, &m_MIDIDestination, cable, nowMs);
-
-        for (unsigned i = 0; i < length; ++i)
+        const uint8_t byte = packet[i];
+        // Realtime messages can appear inside SysEx and must not alter its
+        // framing. Dispatch them immediately while retaining this port's
+        // independent SysEx assembly state.
+        if (byte >= 0xF8)
         {
-            if (packet[i] == 0xF0)
-                m_bSysExActive = true;
-            else if (packet[i] == 0xF7)
-                m_bSysExActive = false;
+            (void) m_Bridge.onRealtimeByte(byte, nowMs);
+            continue;
         }
-        return;
-    }
 
-    if (packet[0] >= 0xF8)
-    {
-        (void) m_Bridge.onRealtimeByte(packet[0], nowMs);
-        return;
-    }
+        if (!port.sysexActive && byte == 0xF0)
+        {
+            port.sysexActive = true;
+            port.sysexOverflow = false;
+            port.sysexLength = 1;
+            port.sysexBuffer[0] = byte;
+            continue;
+        }
 
-    if (packet[0] >= 0x80 && packet[0] < 0xF0 && length >= 2)
-    {
-        (void) m_Bridge.onMidiMessage(
-            packet[0], packet[1], length >= 3 ? packet[2] : 0, nowMs);
+        if (port.sysexActive)
+        {
+            if (byte == 0xF7)
+            {
+                if (!port.sysexOverflow &&
+                    port.sysexLength < sizeof(port.sysexBuffer))
+                {
+                    port.sysexBuffer[port.sysexLength++] = byte;
+                    for (size_t offset = 0; offset < port.sysexLength; )
+                    {
+                        const size_t remaining = port.sysexLength - offset;
+                        const size_t chunk = remaining >
+                            minirefacedx::platform::minidexed::RefaceDxCircleBridge::kMaxPacketBytes
+                            ? minirefacedx::platform::minidexed::RefaceDxCircleBridge::kMaxPacketBytes
+                            : remaining;
+                        if (!m_Bridge.onMidiStreamBytes(
+                                port.sysexBuffer + offset, chunk,
+                                &port.destination, cable, nowMs))
+                            break;
+                        offset += chunk;
+                    }
+                }
+                else
+                {
+                    mLogger.Write(GetKernelName(), LogWarning,
+                                  "USB MIDI SysEx exceeded 4096-byte input limit");
+                }
+                port.sysexActive = false;
+                port.sysexOverflow = false;
+                port.sysexLength = 0;
+                continue;
+            }
+
+            if (byte & 0x80)
+            {
+                // A non-realtime status inside SysEx is malformed. Abort this
+                // port's message; never let it contaminate another transport.
+                port.sysexActive = false;
+                port.sysexOverflow = false;
+                port.sysexLength = 0;
+                continue;
+            }
+
+            if (!port.sysexOverflow)
+            {
+                if (port.sysexLength < sizeof(port.sysexBuffer))
+                    port.sysexBuffer[port.sysexLength++] = byte;
+                else
+                    port.sysexOverflow = true;
+            }
+            continue;
+        }
+
+        // USB MIDI event packets normally carry a complete channel message.
+        // A status packet may be followed by data bytes in the same packet.
+        if (i == 0 && byte >= 0x80 && byte < 0xF0 && length >= 2)
+        {
+            (void) m_Bridge.onMidiMessage(
+                byte, packet[1], length >= 3 ? packet[2] : 0, nowMs);
+            break;
+        }
     }
 }
 
@@ -233,11 +334,22 @@ void CKernel::drainSysExOutput()
                 mLogger.Write(GetKernelName(), LogWarning,
                               "DIN MIDI SysEx transmit failed");
         }
-        else if (device == m_pMIDIDevice)
+        else
         {
-            CUSBMIDIDevice* midiDevice = static_cast<CUSBMIDIDevice*>(device);
-            if (!midiDevice->SendPlainMIDI(cable, bytes,
-                                          static_cast<unsigned>(length)))
+            CUSBMIDIDevice* midiDevice = 0;
+            for (unsigned i = 0; i < kUSBMidiPortCount; ++i)
+            {
+                if (m_USBPorts[i].device == device)
+                {
+                    midiDevice = m_USBPorts[i].device;
+                    break;
+                }
+            }
+            // A device may have been unplugged after its reply was queued.
+            // Never send an old reply to a different device that reuses a slot.
+            if (midiDevice != 0 &&
+                !midiDevice->SendPlainMIDI(cable, bytes,
+                                           static_cast<unsigned>(length)))
             {
                 mLogger.Write(GetKernelName(), LogWarning,
                               "USB MIDI SysEx transmit failed");

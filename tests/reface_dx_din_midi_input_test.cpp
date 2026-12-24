@@ -70,10 +70,21 @@ int main() {
     assert(bridge.streams[2].bytes.size() == 6);
     assert(bridge.streams[0].bytes[0] == 0xF0);
     assert(bridge.streams[2].bytes.back() == 0xF7);
+    assert(bridge.streams[0].bytes[0] == 0xF0);
+    assert(bridge.streams[0].bytes.size() + bridge.streams[1].bytes.size() +
+           bridge.streams[2].bytes.size() == 262);
     for (const auto& stream : bridge.streams) {
         assert(stream.destination == &destination);
         assert(stream.cable == 0);
     }
-    assert(input.droppedEvents() == 0);
+    // A malformed/oversized SysEx is bounded and rejected at EOX. It
+    // must not leak a partial stream into the shared runtime parser.
+    assert(input.feedByte(0xF0, 500));
+    for (size_t i = 0; i < RefaceDxDinMidiInput<FakeBridge>::kSysExMaxBytes; ++i)
+        assert(input.feedByte(static_cast<uint8_t>(i & 0x7F), 501 + i));
+    assert(input.feedByte(0x01, 5000));
+    assert(!input.feedByte(0xF7, 5001));
+    assert(bridge.streams.size() == 3);
+    assert(input.droppedEvents() == 1);
     return 0;
 }
