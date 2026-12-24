@@ -11,6 +11,26 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 - Measure both effects slots individually and in combinations.
 - Measure worst-case Pi 4 CPU time, memory and audio underruns at target sample rate and polyphony.
 
+## Audio reference comparison
+
+Use `tools/compare_audio.py` to compare a 16-bit PCM WAV captured from a
+physical Reface DX with a WAV rendered by MiniRefaceDX. Keep the sample rate,
+channel count, note, velocity, MIDI channel, effects and recording gain the
+same. The tool does not auto-align or normalize audio; supply explicit start
+offsets for leading silence or trigger latency.
+
+```sh
+python3 tools/compare_audio.py ref-dx.wav minirefacedx.wav \
+  --reference-start 0.05 --candidate-start 0.05 --duration 3.0 \
+  --json comparison.json
+```
+
+It reports per-channel DC offset, RMS/peak level, level difference, RMSE,
+MAE, SNR, correlation and clipping fraction. Optional `--max-rmse` and
+`--min-correlation` arguments make a capture pair suitable for scripted
+regression gates. No Yamaha reference recordings or factory preset bank are
+bundled with the repository.
+
 ## Voice model and persistence
 
 - Round-trip common and four operator blocks without changing bytes.
@@ -32,7 +52,6 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 ## User interface
 
 - Verify the editor model's common, voice-name, operator, effects and system pages against actual MiniDexed display/button navigation.
-- Exercise RefaceDxPanel navigation, bounded value edits, program changes and voice/system save on host; then verify the same actions using the physical Circle display/buttons/encoder.
 - Confirm all parameter ranges, multi-byte fields and edit/save workflows on the device.
 
 ## Interoperability
@@ -44,6 +63,6 @@ See [DEVICE_TEST_PROCEDURE.md](DEVICE_TEST_PROCEDURE.md) for the required Raspbe
 
 ## Current evidence
 
-GitHub Actions run [51545816534](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51545816534) passed all 26 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, the new RefaceDxPanel navigation/edit/save/program-selection test, callback bridge, transmit queue and DIN MIDI stream parsing. The RefaceDxPanel test exercises page navigation, value bounds, program selection (including empty slots), save operations and automatic saving of unsaved voice edits before switching programs. The same test checks the Circle character-device adapter's ANSI row positioning and padding. The controller is not yet connected to physical Circle display hardware.
+GitHub Actions run [51544388649](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51544388649) passed all 32 registered CTest tests and the Python WAV-comparison utility tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, callback bridge, transmit queue, amplitude-modulation clamping, exact block-renderer equivalence the two-slot effect parameter-boundary sweep and full-synth multi-voice block/sample equivalence.
 
-All host targets also passed with -fno-exceptions and -fno-rtti enabled. A standalone Circle application connects the runtime to PWM audio, USB MIDI, DIN UART MIDI at 31.25 kbit/s and queued SysEx output over the originating transport. A Pi 4 Circle cross-build succeeded and produced an ELF and kernel image after selecting C++17 and pinning Arm GNU Toolchain 13.2.rel1. GitHub Actions run [51543666454](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543666454) successfully cross-built the DIN-UART-enabled revision with render-deadline and queue low-water diagnostics and uploaded its ELF and kernel image. The Circle app now records five-second windows of render deadline misses and audio-queue low-water marks for later hardware measurement. The current diagnostics revision is undergoing another cross-build. No Pi 4 hardware boot or actual timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
+The 32-sample block renderer matches the sample renderer bit-for-bit across 12 algorithms, all three play modes, chunk lengths 0–32, note-off/retrigger and live operator edits; scratch-tail sentinels are checked. The separate Circle platform branch also has a successful Pi 4 cross-build, but no Pi 4 hardware boot/timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
