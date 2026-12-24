@@ -31,21 +31,33 @@ needed for the initial firmware.
 A standalone `platform/circle` application and Pi 4 build script are present.
 It mounts the SD card through `CStdlibAppStdio`, initializes the portable
 runtime, renders audio in the main application loop into Circle's PWM sound
-queue, receives class-compliant USB MIDI packets, and drains queued Yamaha
-SysEx replies through the originating USB MIDI device. It deliberately keeps
-synthesis out of the DMA interrupt. This is a separate Circle application,
-not yet a patch to CMiniDexed's original display/menu application.
+queue, receives class-compliant USB MIDI packets and DIN UART MIDI at 31.25
+kbit/s, and drains queued Yamaha SysEx replies through the transport that
+originated the request. It deliberately keeps synthesis out of the DMA
+interrupt. Runtime diagnostics report render deadline and queue low-water
+statistics every five seconds. This is a separate Circle application, not yet
+a patch to CMiniDexed's original display/menu application.
 
 ## Circle work still outstanding
 
-1. Port the working standalone Circle audio/MIDI path into the original CMiniDexed lifecycle if retaining its exact UI/configuration infrastructure remains the preferred integration route.
-2. Add DIN UART MIDI input/output and support multiple USB MIDI devices/cables.
-3. Bind RefaceDxEditor pages to the original MiniDexed display, buttons and encoder.
-4. Add graceful shutdown/recovery and storage diagnostics for the Circle application.
-5. Cross-build with the documented AArch64 toolchain, boot on Pi 4 and measure worst-case render time with eight voices and both effects slots.
+1. Decide whether to keep the standalone Circle bootstrap or move the runtime
+   into the original CMiniDexed lifecycle. The original MiniDexed
+   `CUserInterface` hardware/display and `CUIButtons`/encoder drivers are
+   reusable, but its `CUIMenu` is coupled to `CMiniDexed` and Dexed-specific
+   parameter APIs. Reuse the display/input layer and bind it to
+   `RefaceDxEditor`; do not reuse the DX7 menu model.
+2. Support multiple USB MIDI devices and cables; the current app supports one
+   USB MIDI device plus DIN UART.
+3. Bind RefaceDxEditor pages to the original MiniDexed display, buttons and
+   encoder, including page navigation, value editing, save/load and program
+   selection.
+4. Add graceful shutdown/recovery and richer storage diagnostics.
+5. Boot on Pi 4 and measure worst-case render time, queue depth and underruns
+   with eight voices and both effects slots. The runtime now logs deadline and
+   low-queue diagnostics, but no hardware measurements exist yet.
+6. Verify physical Reface DX SysEx and audio interoperability, then compare
+   hardware/reference WAV captures with `tools/compare_audio.py`.
 
-The repository now contains a Circle application that connects PWM audio,
-USB MIDI and queued SysEx transmission, but no successful Pi 4 cross-build or
-hardware boot has yet been recorded. DIN MIDI, the original MiniDexed screen/
-button integration, real-time performance measurements and physical Reface DX
-interoperability remain outstanding.
+The Pi 4 Circle cross-build now succeeds and uploads the ELF/kernel-image
+artifact. No Pi 4 hardware boot, timing measurement or physical Reface DX
+interoperability test has yet been recorded.
