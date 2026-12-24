@@ -46,7 +46,7 @@ public:
         size_t used = static_cast<size_t>(prefix);
         size_t count = std::strlen(text);
         if (count > device_->GetColumns())
-            count = device_.GetColumns();
+            count = device_->GetColumns();
         std::memcpy(buffer + used, text, count);
         used += count;
         while (count++ < device_.GetColumns() && used < sizeof(buffer))
