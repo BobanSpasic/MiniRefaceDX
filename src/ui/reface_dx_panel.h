@@ -38,7 +38,7 @@ public:
     RefaceDxPanel(platform::minidexed::RefaceDxRuntime& runtime,
                   RefaceDxPanelDisplay& display)
         : runtime_(runtime), editor_(runtime), display_(display),
-          editing_(false), voiceDirty_(false), systemDirty_(false), lastOperationOk_(true) {
+          editing_(false), editingName_(false), nameCursor_(0), voiceDirty_(false), systemDirty_(false), lastOperationOk_(true) {
         draw();
     }
 
@@ -53,20 +53,35 @@ public:
             editor_.nextParameter();
             break;
         case RefaceDxPanelEvent::Back:
-            if (editing_) editing_ = false;
+            if (editing_) { editing_ = false; editingName_ = false; }
             else editor_.previousPage();
             break;
         case RefaceDxPanelEvent::Select:
             if (!editing_) {
                 RefaceDxParameter p;
-                editing_ = editor_.parameter(editor_.selectedIndex(), p) &&
-                           p.length == 1 && p.minimum < p.maximum;
+                if (editor_.parameter(editor_.selectedIndex(), p) &&
+                    p.length == 10 && p.address.high == 0x30 &&
+                    p.address.low == 0x00) {
+                    editing_ = true;
+                    editingName_ = true;
+                    nameCursor_ = 0;
+                } else {
+                    editing_ = editor_.parameter(editor_.selectedIndex(), p) &&
+                               p.length == 1 && p.minimum < p.maximum;
+                }
+            } else if (editingName_) {
+                if (++nameCursor_ >= 10) {
+                    nameCursor_ = 0;
+                    editingName_ = false;
+                    editing_ = false;
+                }
             } else {
                 editing_ = false;
             }
             break;
         case RefaceDxPanelEvent::Home:
             editing_ = false;
+            editingName_ = false;
             editor_.setPage(RefaceDxMenuPage::VoiceCommon);
             break;
         case RefaceDxPanelEvent::ProgramPrevious:
@@ -113,10 +128,17 @@ public:
             std::snprintf(value, sizeof(value), "DATA");
         }
 
-        std::snprintf(line, sizeof(line), "%c%-10.10s %4s",
-                      editing_ ? '>' : ' ',
-                      parameter.label ? parameter.label : "?",
-                      value);
+        if (editingName_) {
+            const char selected = static_cast<char>(bytes[nameCursor_]);
+            std::snprintf(line, sizeof(line), ">NAME %02u: %c",
+                          static_cast<unsigned>(nameCursor_ + 1),
+                          selected >= 32 && selected <= 126 ? selected : ' ');
+        } else {
+            std::snprintf(line, sizeof(line), "%c%-10.10s %4s",
+                          editing_ ? '>' : ' ',
+                          parameter.label ? parameter.label : "?",
+                          value);
+        }
         display_.writeLine(1, line);
     }
 
@@ -127,6 +149,8 @@ public:
 
 private:
     bool adjust(int direction) {
+        if (editingName_)
+            return adjustVoiceName(direction);
         RefaceDxParameter p;
         uint8_t data[16] = {};
         size_t length = 0;
@@ -154,6 +178,27 @@ private:
         return lastOperationOk_;
     }
 
+    bool adjustVoiceName(int direction) {
+        uint8_t data[16] = {};
+        size_t length = 0;
+        if (!editor_.read(editor_.selectedIndex(), data, sizeof(data), length) ||
+            length != 10) {
+            lastOperationOk_ = false;
+            draw();
+            return false;
+        }
+        int value = static_cast<int>(data[nameCursor_]);
+        if (value < 32 || value > 126) value = 32;
+        value += direction;
+        if (value < 32) value = 126;
+        if (value > 126) value = 32;
+        data[nameCursor_] = static_cast<uint8_t>(value);
+        lastOperationOk_ = editor_.write(editor_.selectedIndex(), data, length);
+        if (lastOperationOk_) voiceDirty_ = true;
+        draw();
+        return lastOperationOk_;
+    }
+
     bool changeProgram(int direction) {
         const int current = runtime_.currentProgram();
         const int next = (current + direction + 32) % 32;
@@ -164,6 +209,7 @@ private:
         }
         voiceDirty_ = false;
         editing_ = false;
+        editingName_ = false;
         lastOperationOk_ = runtime_.selectProgram(static_cast<uint8_t>(next));
         draw();
         return lastOperationOk_;
@@ -183,6 +229,8 @@ private:
     RefaceDxEditor editor_;
     RefaceDxPanelDisplay& display_;
     bool editing_;
+    bool editingName_;
+    uint8_t nameCursor_;
     bool voiceDirty_;
     bool systemDirty_;
     bool lastOperationOk_;
