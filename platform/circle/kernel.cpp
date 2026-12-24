@@ -189,7 +189,7 @@ void CKernel::drainSysExOutput()
 
     while (m_TxQueue.dequeue(device, cable, bytes, sizeof(bytes), length))
     {
-        if (device == 0 || device != m_pMIDIDevice || length == 0)
+        if (device == 0 || length == 0)
             continue;
 
         if (device == &m_DINSerial)
@@ -199,7 +199,7 @@ void CKernel::drainSysExOutput()
                 mLogger.Write(GetKernelName(), LogWarning,
                               "DIN MIDI SysEx transmit failed");
         }
-        else
+        else if (device == m_pMIDIDevice)
         {
             CUSBMIDIDevice* midiDevice = static_cast<CUSBMIDIDevice*>(device);
             if (!midiDevice->SendPlainMIDI(cable, bytes,
