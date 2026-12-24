@@ -38,7 +38,7 @@ public:
     RefaceDxPanel(platform::minidexed::RefaceDxRuntime& runtime,
                   RefaceDxPanelDisplay& display)
         : runtime_(runtime), editor_(runtime), display_(display),
-          editing_(false), dirty_(false), lastOperationOk_(true) {
+          editing_(false), voiceDirty_(false), systemDirty_(false), lastOperationOk_(true) {
         draw();
     }
 
@@ -87,8 +87,9 @@ public:
         uint8_t bytes[16] = {};
         size_t length = 0;
 
-        std::snprintf(line, sizeof(line), "%s%s",
-                      editor_.pageName(), editing_ ? " *" : "");
+        std::snprintf(line, sizeof(line), "%-12.12s P%02u%s",
+                      editor_.pageName(), runtime_.currentProgram(),
+                      (editing_ || dirty()) ? "*" : "");
         display_.writeLine(0, line);
 
         if (!editor_.parameter(editor_.selectedIndex(), parameter) ||
@@ -120,7 +121,7 @@ public:
     }
 
     bool editing() const { return editing_; }
-    bool dirty() const { return dirty_; }
+    bool dirty() const { return voiceDirty_ || systemDirty_; }
     bool lastOperationOk() const { return lastOperationOk_; }
     RefaceDxEditor& editor() { return editor_; }
 
@@ -143,7 +144,12 @@ private:
         if (value > p.maximum) value = p.maximum;
         data[0] = static_cast<uint8_t>(value);
         lastOperationOk_ = editor_.write(editor_.selectedIndex(), data, 1);
-        dirty_ = dirty_ || lastOperationOk_;
+        if (lastOperationOk_) {
+            if (editor_.page() == RefaceDxMenuPage::System)
+                systemDirty_ = true;
+            else
+                voiceDirty_ = true;
+        }
         draw();
         return lastOperationOk_;
     }
@@ -151,6 +157,12 @@ private:
     bool changeProgram(int direction) {
         const int current = runtime_.currentProgram();
         const int next = (current + direction + 32) % 32;
+        if (voiceDirty_ && !runtime_.saveCurrentProgram()) {
+            lastOperationOk_ = false;
+            draw();
+            return false;
+        }
+        voiceDirty_ = false;
         editing_ = false;
         lastOperationOk_ = runtime_.selectProgram(static_cast<uint8_t>(next));
         draw();
@@ -158,12 +170,11 @@ private:
     }
 
     bool save() {
-        bool voiceOk = true;
-        if (dirty_)
-            voiceOk = runtime_.saveCurrentProgram();
-        const bool systemOk = runtime_.saveSystemSettings();
+        const bool voiceOk = !voiceDirty_ || runtime_.saveCurrentProgram();
+        const bool systemOk = !systemDirty_ || runtime_.saveSystemSettings();
         lastOperationOk_ = voiceOk && systemOk;
-        if (lastOperationOk_) dirty_ = false;
+        if (voiceOk) voiceDirty_ = false;
+        if (systemOk) systemDirty_ = false;
         draw();
         return lastOperationOk_;
     }
@@ -172,7 +183,8 @@ private:
     RefaceDxEditor editor_;
     RefaceDxPanelDisplay& display_;
     bool editing_;
-    bool dirty_;
+    bool voiceDirty_;
+    bool systemDirty_;
     bool lastOperationOk_;
 };
 
