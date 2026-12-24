@@ -40,6 +40,8 @@ CKernel::CKernel()
         m_USBPorts[i].destination.queue = &m_TxQueue;
         m_USBPorts[i].destination.device = 0;
         m_USBPorts[i].sysexActive = false;
+        m_USBPorts[i].sysexOverflow = false;
+        m_USBPorts[i].sysexLength = 0;
     }
 }
 
@@ -175,6 +177,8 @@ void CKernel::connectMIDIDevices()
         freePort->device = midiDevice;
         freePort->destination.device = midiDevice;
         freePort->sysexActive = false;
+        freePort->sysexOverflow = false;
+        freePort->sysexLength = 0;
         midiDevice->RegisterRemovedHandler(USBDeviceRemovedHandler, freePort);
         midiDevice->RegisterPacketHandler(MIDIPacketHandler, freePort);
         mLogger.Write(GetKernelName(), LogNotice,
@@ -200,6 +204,8 @@ void CKernel::USBDeviceRemovedHandler(CDevice* device, void* context)
         port->device = 0;
         port->destination.device = 0;
         port->sysexActive = false;
+        port->sysexOverflow = false;
+        port->sysexLength = 0;
         self->mLogger.Write(self->GetKernelName(), LogNotice,
                             "USB MIDI device disconnected");
     }
@@ -212,32 +218,86 @@ void CKernel::handleMIDIPacket(USBMidiPort& port, unsigned cable,
         return;
 
     const uint32_t nowMs = CTimer::GetClockTicks() / 1000u;
-    const bool startsSysEx = packet[0] == 0xF0;
-    if (port.sysexActive || startsSysEx)
+    for (unsigned i = 0; i < length; ++i)
     {
-        (void) m_Bridge.onMidiStreamBytes(
-            packet, length, &port.destination, cable, nowMs);
-
-        for (unsigned i = 0; i < length; ++i)
+        const uint8_t byte = packet[i];
+        // Realtime messages can appear inside SysEx and must not alter its
+        // framing. Dispatch them immediately while retaining this port's
+        // independent SysEx assembly state.
+        if (byte >= 0xF8)
         {
-            if (packet[i] == 0xF0)
-                port.sysexActive = true;
-            else if (packet[i] == 0xF7)
-                port.sysexActive = false;
+            (void) m_Bridge.onRealtimeByte(byte, nowMs);
+            continue;
         }
-        return;
-    }
 
-    if (packet[0] >= 0xF8)
-    {
-        (void) m_Bridge.onRealtimeByte(packet[0], nowMs);
-        return;
-    }
+        if (!port.sysexActive && byte == 0xF0)
+        {
+            port.sysexActive = true;
+            port.sysexOverflow = false;
+            port.sysexLength = 0;
+        }
 
-    if (packet[0] >= 0x80 && packet[0] < 0xF0 && length >= 2)
-    {
-        (void) m_Bridge.onMidiMessage(
-            packet[0], packet[1], length >= 3 ? packet[2] : 0, nowMs);
+        if (port.sysexActive)
+        {
+            if (byte == 0xF7)
+            {
+                if (!port.sysexOverflow &&
+                    port.sysexLength < sizeof(port.sysexBuffer))
+                {
+                    port.sysexBuffer[port.sysexLength++] = byte;
+                    for (size_t offset = 0; offset < port.sysexLength; )
+                    {
+                        const size_t remaining = port.sysexLength - offset;
+                        const size_t chunk = remaining >
+                            minirefacedx::platform::minidexed::RefaceDxCircleBridge::kMaxPacketBytes
+                            ? minirefacedx::platform::minidexed::RefaceDxCircleBridge::kMaxPacketBytes
+                            : remaining;
+                        if (!m_Bridge.onMidiStreamBytes(
+                                port.sysexBuffer + offset, chunk,
+                                &port.destination, cable, nowMs))
+                            break;
+                        offset += chunk;
+                    }
+                }
+                else
+                {
+                    mLogger.Write(GetKernelName(), LogWarning,
+                                  "USB MIDI SysEx exceeded 4096-byte input limit");
+                }
+                port.sysexActive = false;
+                port.sysexOverflow = false;
+                port.sysexLength = 0;
+                continue;
+            }
+
+            if (byte & 0x80)
+            {
+                // A non-realtime status inside SysEx is malformed. Abort this
+                // port's message; never let it contaminate another transport.
+                port.sysexActive = false;
+                port.sysexOverflow = false;
+                port.sysexLength = 0;
+                continue;
+            }
+
+            if (!port.sysexOverflow)
+            {
+                if (port.sysexLength < sizeof(port.sysexBuffer))
+                    port.sysexBuffer[port.sysexLength++] = byte;
+                else
+                    port.sysexOverflow = true;
+            }
+            continue;
+        }
+
+        // USB MIDI event packets normally carry a complete channel message.
+        // A status packet may be followed by data bytes in the same packet.
+        if (i == 0 && byte >= 0x80 && byte < 0xF0 && length >= 2)
+        {
+            (void) m_Bridge.onMidiMessage(
+                byte, packet[1], length >= 3 ? packet[2] : 0, nowMs);
+            break;
+        }
     }
 }
 
