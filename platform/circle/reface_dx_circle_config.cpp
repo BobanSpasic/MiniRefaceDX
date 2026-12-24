@@ -185,6 +185,14 @@ bool RefaceDxCircleConfig::load(const char* path)
     if (ssd1306Width != 128) ssd1306Width = 128;
     if (ssd1306Height != 32 && ssd1306Height != 64) ssd1306Height = 32;
     if (longPressTimeoutMs < 100 || longPressTimeoutMs > 10000) longPressTimeoutMs = 800;
+    if (lcdI2cAddress > 0x7F) lcdI2cAddress = 0x27;
+    if (ssd1306Address > 0x7F) ssd1306Address = 0x3C;
+    if (midiBaudRate < 1200 || midiBaudRate > 1000000) midiBaudRate = 31250;
+    if (spiBus != 0 && spiBus != 3 && spiBus != 4 && spiBus != 5 && spiBus != 6)
+        spiBus = 0;
+    if (st7789Select > 1) st7789Select = 0;
+    if (st7789Reset > 27) st7789Reset = 0;
+    if (st7789Backlight > 27) st7789Backlight = 0;
     if (spiMode > 3) spiMode = 0;
     if (spiClockKHz < 100 || spiClockKHz > 50000) spiClockKHz = 15000;
     if (st7789Width < 80 || st7789Width > 480) st7789Width = 240;
