@@ -98,3 +98,8 @@ diagnosable before a physical LCD is configured. The existing
 `RefaceDxCircleDisplayAdapter` can target a Circle character device, but
 board-specific HD44780/SSD1306/ST7789 initialization is still a separate
 hardware setup task; no physical LCD support is claimed yet.
+
+
+## Standalone panel navigation
+
+The standalone panel uses Back to move to the preceding page (Voice Common → System → Effects → Operator → Voice Common). Home returns to Voice Common on the common/system pages; on the Operator page it advances the selected operator (1–4), and on Effects it switches between effect slots (1–2). The header identifies the active operator/effect slot. Select enters/exits one-byte editing; for the ten-character voice name, Select advances the character cursor, Previous/Next edits the printable character, and Back exits name editing. A long encoder press saves pending changes.
