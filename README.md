@@ -20,7 +20,7 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 
 ## Current integration boundary
 
-The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. The standalone Circle application, PWM audio and USB/DIN MIDI integration are being developed separately in [draft PR #2](https://github.com/BobanSpasic/MiniRefaceDX/pull/2); original MiniDexed screen/button wiring and physical Pi 4/Reface DX validation remain outstanding.
+The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. The standalone Circle application is now integrated on `main`: PWM audio, USB MIDI, DIN UART MIDI, SD-card persistence, deferred SysEx replies, panel navigation and configurable GPIO buttons/encoder are included. The panel currently uses a two-line stdio/ANSI console display; physical LCD initialization, multi-USB-device support, Pi 4 hardware boot/timing validation and real Reface DX testing remain outstanding.
 
 ## Validation status
 
@@ -42,6 +42,7 @@ The imported RDX engine and effects originate from [PicoFaceDX](https://github.c
 ## Documentation
 
 - [Porting plan](docs/PORTING_PLAN.md)
+- [Circle dependencies and Pi 4 build](docs/CIRCLE_SUBMODULES_AND_BUILD.md)
 - [MiniDexed integration findings](docs/MINIDEXED_INTEGRATION.md)
 - [Circle integration hooks](docs/MINIDEXED_CIRCLE_HOOKS.md)
 - [Reface DX SysEx protocol reference](docs/REFACE_DX_SYSEX.md)
