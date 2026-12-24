@@ -52,7 +52,7 @@ bundled with the repository.
 ## User interface
 
 - Verify the editor model's common, voice-name, operator, effects and system pages against actual MiniDexed display/button navigation.
-- Confirm all parameter ranges, multi-byte fields and edit/save workflows on the device. Voice-name editing is implemented character-by-character; multi-byte system values remain read-only pending verified Yamaha value encoding.
+- Confirm all parameter ranges, multi-byte fields and edit/save workflows on the device. Voice-name editing is implemented character-by-character; multi-byte system fields are editable byte-by-byte as raw 7-bit values. Semantic numeric formatting still requires verified Yamaha field encoding.
 
 ## Interoperability
 
