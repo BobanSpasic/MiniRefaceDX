@@ -65,6 +65,9 @@ scripts/build-circle-pi4.sh
 
 The script configures circle-stdlib for Pi 4, builds Circle/Newlib libraries,
 and builds the current Circle application in `platform/circle`.
+The application Makefile explicitly selects **C++17** because the Reface DX
+engine uses inline variables and constexpr `std::array`; Circle's upstream
+Rules.mk otherwise defaults application compilation to C++14.
 
 The Circle application mounts the SD card through `CStdlibAppStdio`, initializes
 the portable runtime, uses Circle's PWM sound queue for stereo PCM output,
