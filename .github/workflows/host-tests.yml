@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test audio comparison utility
+        run: python3 tests/test_compare_audio.py
       - name: Configure
         run: cmake -S . -B build
       - name: Build
