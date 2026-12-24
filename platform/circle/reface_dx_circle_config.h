@@ -32,7 +32,7 @@ struct RefaceDxCircleConfig {
     unsigned st7789Width, st7789Height, st7789Rotation;
     bool st7789SmallFont;
 
-    unsigned dinUartDevice, midiBaudRate;
+    unsigned midiBaudRate;
     unsigned panelPrevPin, panelNextPin, panelBackPin, panelSelectPin;
     unsigned panelHomePin, panelProgramPrevPin, panelProgramNextPin;
     unsigned panelEncoderClockPin, panelEncoderDataPin, panelEncoderSwitchPin;
