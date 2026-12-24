@@ -29,6 +29,7 @@ private:
     void connectMIDIDevice();
     void drainSysExOutput();
     void fillAudioQueue();
+    void reportAudioTiming();
     void pollDINMidiInput(uint32_t nowMs);
 
     minirefacedx::platform::minidexed::RefaceDxSysExTxQueue m_TxQueue;
@@ -43,6 +44,11 @@ private:
     bool m_bDINReady;
     uint32_t m_LastInputDrops;
     uint32_t m_LastOutputDrops;
+    uint64_t m_LastAudioDiagTicks;
+    uint32_t m_MaxRenderTimeUs;
+    uint32_t m_RenderBudgetMisses;
+    uint32_t m_QueueLowEvents;
+    uint32_t m_MinQueuedFrames;
     float m_AudioFloat[2 * DMA_BUFFER_LEN];
     int16_t m_AudioPCM[2 * DMA_BUFFER_LEN];
 };
