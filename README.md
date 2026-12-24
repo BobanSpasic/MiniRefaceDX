@@ -13,7 +13,7 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 - Explicit outgoing voice/system dump, parameter change and request APIs; concatenated Yamaha .syx import/export for multiple voices and system data.
 - Channel-aware MIDI note, CC, pitch bend, channel modes, program change, MIDI Control Mode CC mapping, omni receive and Active Sensing recovery.
 - Four banks × eight programs saved as versioned CRC-protected .rdxv files; system settings persist in a separate .rdxs file.
-- Portable RefaceDxRuntime, mono/stereo audio adapter, bounded Circle MIDI callback bridge, deferred SysEx transmit queue and front-panel editor/menu model.
+- Portable RefaceDxRuntime, mono/stereo audio adapter, bounded Circle MIDI callback bridge, deferred SysEx transmit queue, front-panel editor model and a tested RefaceDxPanel controller for navigation, editing, program selection and saving.
 - Engine state lock serializes control/patch changes against audio rendering; MIDI callbacks enqueue rather than mutating the synth.
 
 ## Circle platform dependencies
