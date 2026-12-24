@@ -252,9 +252,24 @@ private:
             draw();
             return false;
         }
+        int minimum = 0;
+        int maximum = 127;
+        if (editor_.page() == RefaceDxMenuPage::System) {
+            const unsigned offset =
+                static_cast<unsigned>(p.address.low) + byteCursor_;
+            if (offset == 0x02) maximum = 0;       // Master Tune byte 1
+            else if (offset == 0x03) maximum = 7;  // Master Tune byte 2
+            else if (offset == 0x04 || offset == 0x05) maximum = 15;
+            else if (offset == 0x08) maximum = 2;  // Tempo MSB
+            else if (offset == 0x09) maximum = 127;
+            else {
+                minimum = p.minimum;
+                maximum = p.maximum;
+            }
+        }
         int value = static_cast<int>(data[byteCursor_]) + direction;
-        if (value < 0) value = 0;
-        if (value > 127) value = 127;
+        if (value < minimum) value = minimum;
+        if (value > maximum) value = maximum;
         data[byteCursor_] = static_cast<uint8_t>(value);
         lastOperationOk_ = editor_.write(editor_.selectedIndex(), data, length);
         if (lastOperationOk_) {
