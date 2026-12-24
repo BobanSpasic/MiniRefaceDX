@@ -63,6 +63,8 @@ int main() {
 
     assert(panel.handle(RefaceDxPanelEvent::ProgramNext));
     assert(runtime.currentProgram() == 1);
+    // Empty slots must be selectable and initialized with a default voice.
+    assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
     assert(panel.handle(RefaceDxPanelEvent::ProgramPrevious));
     assert(runtime.currentProgram() == 0);
 
