@@ -68,6 +68,9 @@ private:
         CUSBMIDIDevice* device;
         minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination destination;
         bool sysexActive;
+        bool sysexOverflow;
+        size_t sysexLength;
+        uint8_t sysexBuffer[4096];
     };
 
     void handleMIDIPacket(USBMidiPort& port, unsigned cable,
