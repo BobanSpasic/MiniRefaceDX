@@ -97,7 +97,8 @@ CStdlibApp::TShutdownMode CKernel::Run()
         m_Config.panelProgramNextPin,
         m_Config.encoderEnabled ? m_Config.panelEncoderClockPin : 0,
         m_Config.encoderEnabled ? m_Config.panelEncoderDataPin : 0,
-        m_Config.encoderEnabled ? m_Config.panelEncoderSwitchPin : 0);
+        m_Config.encoderEnabled ? m_Config.panelEncoderSwitchPin : 0,
+        m_Config.longPressTimeoutMs);
     if (!m_pPanelInput->initialize())
     {
         delete m_pPanelInput;
