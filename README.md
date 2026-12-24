@@ -72,6 +72,6 @@ The Circle Pi 4 application reads `minirefacedx.ini` from the SD-card root using
 - `Display=ST7789` — SPI colour display, configurable size, rotation and text size.
 - `Display=Console` — serial/stdio fallback.
 
-Edit `minirefacedx.ini` on the SD card; no rebuild is needed for display, SPI, GPIO button, encoder or DIN MIDI baud-rate changes. The file contains documented MiniDexed-compatible keys such as `LCDI2CAddress`, `SSD1306LCDHeight`, `SPIBus`, `ST7789Rotation`, `ButtonPinSelect` and `EncoderPinClock`.
+Edit `minirefacedx.ini` on the SD card; no rebuild is needed for display, SPI, GPIO button, encoder or DIN MIDI baud-rate changes. The file contains documented MiniDexed-compatible keys such as `LCDI2CAddress`, `SSD1306LCDHeight`, `SPIBus`, `ST7789Rotation`, `ButtonPinSelect` and `EncoderPinClock`, `EncoderPinData`, `EncoderPinSwitch` and `LongPressTimeout`.
 
 See [the hardware integration guide](docs/MINIDEXED_INTEGRATION.md#display-drivers-and-configuration) for wiring, supported settings and electrical precautions.
