@@ -8,6 +8,10 @@ NEWLIBDIR = ../../circle-stdlib/install/$(NEWLIB_ARCH)
 
 OBJS = main.o kernel.o
 
+# The Reface DX engine uses C++17 inline variables and constexpr std::array.
+# Circle defaults to C++14, so explicitly select the engine's required standard.
+STANDARD = -std=c++17 -Wno-aligned-new
+
 include $(CIRCLEHOME)/Rules.mk
 
 CFLAGS += -I "$(NEWLIBDIR)/include" -I $(STDDEF_INCPATH) -I ../../circle-stdlib/include -I ../../src
