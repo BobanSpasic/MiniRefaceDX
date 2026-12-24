@@ -73,3 +73,6 @@ minirefacedx_test(reface_dx_syx_file_test
 
 minirefacedx_test(rdx_amp_modulation_clamp_test
     tests/rdx_amp_modulation_clamp_test.cpp rdx_amp_modulation_clamp)
+
+minirefacedx_test(rdx_block_equivalence_test
+    tests/rdx_block_equivalence_test.cpp rdx_block_equivalence)
