@@ -18,7 +18,8 @@ The existing MiniDexed SD-card loader uses standard C file operations (opendir, 
 - RefaceDxSysExHandler: Yamaha identity, system-common and voice-dump commands.
 - RefaceDxFileProgramStore and RefaceDxSystemFileStore: SD/newlib-compatible persistence.
 - RefaceDxEditor: display-independent menu/parameter model.
-- RefaceDxPanel: portable front-panel controller with page navigation, bounded parameter editing, program selection and explicit save operations. It accepts a tiny two-line display interface and normalized button/encoder events; it does not depend on MiniDexed's DX7 CUIMenu.
+- RefaceDxPanel: portable front-panel controller with page navigation, bounded parameter editing, program selection (including empty slots), automatic preservation of unsaved voice edits when changing programs and explicit voice/system save operations. It accepts a tiny two-line display interface and normalized button/encoder events; it does not depend on MiniDexed's DX7 CUIMenu.
+- RefaceDxCircleDisplayAdapter: wraps a Circle-compatible character device and writes the two panel rows using MiniDexed's ANSI cursor-positioning convention. Board-specific LCD initialization and GPIO/encoder event wiring remain platform responsibilities.
 
 See [the Circle hook guide](MINIDEXED_CIRCLE_HOOKS.md) for the concrete CMiniDexed, CMIDIDevice and ProcessSound integration points.
 
@@ -49,10 +50,10 @@ a patch to CMiniDexed's original display/menu application.
    `RefaceDxEditor`; do not reuse the DX7 menu model.
 2. Support multiple USB MIDI devices and cables; the current app supports one
    USB MIDI device plus DIN UART.
-3. Implement the Circle display adapter and map configured MiniDexed GPIO
-   buttons/encoder events to RefaceDxPanel. The portable controller now
-   handles page navigation, parameter editing, program changes and save; the
-   physical display/input drivers are not yet wired into the standalone app.
+3. Initialize the configured Circle display and map physical MiniDexed GPIO
+   buttons/encoder events to RefaceDxPanel. The portable controller and
+   character-device output adapter now exist and are host-tested; the physical
+   display/input drivers are not yet wired into the standalone app.
 4. Add graceful shutdown/recovery and richer storage diagnostics.
 5. Boot on Pi 4 and measure worst-case render time, queue depth and underruns
    with eight voices and both effects slots. The runtime now logs deadline and
