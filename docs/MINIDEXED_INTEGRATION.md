@@ -49,8 +49,11 @@ a patch to CMiniDexed's original display/menu application.
    reusable, but its `CUIMenu` is coupled to `CMiniDexed` and Dexed-specific
    parameter APIs. Reuse the display/input layer and bind it to
    `RefaceDxEditor`; do not reuse the DX7 menu model.
-2. Support multiple USB MIDI devices and cables; the current app supports one
-   USB MIDI device plus DIN UART.
+2. Multiple USB MIDI interfaces are now supported (up to eight simultaneously).
+   Each interface has its own callback context, SysEx framing state and stable
+   reply destination; USB virtual cables remain independently routed. DIN UART
+   remains an additional independent transport. Physical multi-interface hot-plug
+   testing is still required.
 3. Initialize the configured Circle display and map physical MiniDexed GPIO
    buttons/encoder events to RefaceDxPanel. The portable controller and
    character-device output adapter now exist and are host-tested; the physical
