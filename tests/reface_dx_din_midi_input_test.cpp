@@ -86,6 +86,5 @@ int main() {
     assert(!input.feedByte(0xF7, 5001));
     assert(bridge.streams.size() == 3);
     assert(input.droppedEvents() == 1);
-    assert(input.droppedEvents() == 1);
     return 0;
 }
