@@ -63,12 +63,15 @@ cd build && ctest --output-on-failure
 The host build is not a Circle firmware build.
 
 
-### HD44780 I2C panel
+### Display and hardware configuration
 
-The standalone Circle Pi 4 target supports an HD44780 LCD with the common PCF8574 I2C backpack. Defaults are 16x2 at address `0x27`. Configure alternate modules at build time, for example:
+The Circle Pi 4 application reads `minirefacedx.ini` from the SD-card root using MiniDexed's simple `key=value` format. Copy the repository's example file to the SD card and select one display:
 
-```sh
-make -C platform/circle LCD_I2C_ADDRESS=0x3F LCD_COLUMNS=20 LCD_ROWS=4
-```
+- `Display=HD44780` — GPIO 4-bit wiring or a PCF8574 I²C backpack (default address `0x27`).
+- `Display=SSD1306` — 128×32 or 128×64 I²C OLED (usually address `0x3C`).
+- `Display=ST7789` — SPI colour display, configurable size, rotation and text size.
+- `Display=Console` — serial/stdio fallback.
 
-The LCD uses Circle's standard backpack mapping; the console remains the fallback if the LCD does not initialize. See [the integration guide](docs/MINIDEXED_INTEGRATION.md#hd44780-character-lcd-with-i2c-backpack) for wiring, I2C bus selection and 3.3 V safety.
+Edit `minirefacedx.ini` on the SD card; no rebuild is needed for display, SPI, GPIO button, encoder or DIN MIDI baud-rate changes. The file contains documented MiniDexed-compatible keys such as `LCDI2CAddress`, `SSD1306LCDHeight`, `SPIBus`, `ST7789Rotation`, `ButtonPinSelect` and `EncoderPinClock`.
+
+See [the hardware integration guide](docs/MINIDEXED_INTEGRATION.md#display-drivers-and-configuration) for wiring, supported settings and electrical precautions.
