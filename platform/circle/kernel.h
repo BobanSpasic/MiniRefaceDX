@@ -67,6 +67,7 @@ private:
     {
         CKernel* owner;
         CUSBMIDIDevice* device;
+        uint32_t generation;
         minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination destination;
         bool sysexActive;
         bool sysexOverflow;

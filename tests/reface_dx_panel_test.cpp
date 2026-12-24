@@ -52,6 +52,48 @@ int main() {
     assert(panel.editor().selectedIndex() == 1);
     assert(panel.handle(RefaceDxPanelEvent::Back));
     assert(panel.editor().page() == RefaceDxMenuPage::System);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::Effects);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().effectSlot() == 1);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::Operator);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().operatorIndex() == 1);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().operatorIndex() == 2);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
+
+    // Multi-byte system values are edited as bounded 7-bit bytes. Select
+    // advances the byte cursor and Back exits without losing other bytes.
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::System);
+    panel.editor().selectParameter(2); // four-byte Master Tune field
+    uint8_t oldTune[16] = {};
+    size_t tuneLength = 0;
+    assert(panel.editor().read(2, oldTune, sizeof(oldTune), tuneLength));
+    assert(tuneLength == 4);
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.editing());
+    // Byte 0 is fixed at zero by Yamaha's system-data table. The next
+    // two bytes have legal ranges 0..7 and 0..15 respectively.
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.handle(RefaceDxPanelEvent::Next));
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.handle(RefaceDxPanelEvent::Next));
+    uint8_t newTune[16] = {};
+    assert(panel.editor().read(2, newTune, sizeof(newTune), tuneLength));
+    assert(tuneLength == 4 && newTune[0] == oldTune[0] &&
+           newTune[1] != oldTune[1] && newTune[2] != oldTune[2] &&
+           newTune[3] == oldTune[3]);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(!panel.editing());
+    assert(panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::Save));
+    assert(!panel.dirty() && panel.lastOperationOk());
     assert(panel.handle(RefaceDxPanelEvent::Home));
     assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
 
@@ -72,6 +114,29 @@ int main() {
     assert(panel.handle(RefaceDxPanelEvent::Save));
     assert(!panel.dirty() && panel.lastOperationOk());
 
+    // The ten-character Reface DX voice name is editable one character at
+    // a time; Select advances the cursor and Back exits name editing.
+    panel.editor().selectParameter(17);
+    uint8_t oldName[16] = {};
+    assert(panel.editor().read(17, oldName, sizeof(oldName), length));
+    assert(length == 10);
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.editing());
+    assert(panel.handle(RefaceDxPanelEvent::Next));
+    uint8_t editedName[16] = {};
+    assert(panel.editor().read(17, editedName, sizeof(editedName), length));
+    assert(length == 10 && editedName[0] != oldName[0]);
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.handle(RefaceDxPanelEvent::Previous));
+    assert(panel.editor().read(17, editedName, sizeof(editedName), length));
+    assert(editedName[1] != oldName[1]);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(!panel.editing());
+    assert(panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::Save));
+    assert(!panel.dirty() && panel.lastOperationOk());
+
+    panel.editor().selectParameter(4);
     assert(panel.handle(RefaceDxPanelEvent::ProgramNext));
     assert(runtime.currentProgram() == 1);
     // Empty slots must be selectable and initialized with a default voice.

@@ -37,8 +37,10 @@ CKernel::CKernel()
     {
         m_USBPorts[i].owner = this;
         m_USBPorts[i].device = 0;
+        m_USBPorts[i].generation = 1;
         m_USBPorts[i].destination.queue = &m_TxQueue;
         m_USBPorts[i].destination.device = 0;
+        m_USBPorts[i].destination.generation = m_USBPorts[i].generation;
         m_USBPorts[i].sysexActive = false;
         m_USBPorts[i].sysexOverflow = false;
         m_USBPorts[i].sysexLength = 0;
@@ -188,6 +190,7 @@ void CKernel::connectMIDIDevices()
 
         freePort->device = midiDevice;
         freePort->destination.device = midiDevice;
+        freePort->destination.generation = freePort->generation;
         freePort->sysexActive = false;
         freePort->sysexOverflow = false;
         freePort->sysexLength = 0;
@@ -214,7 +217,9 @@ void CKernel::USBDeviceRemovedHandler(CDevice* device, void* context)
     {
         CKernel* self = port->owner;
         port->device = 0;
+        ++port->generation;
         port->destination.device = 0;
+        port->destination.generation = port->generation;
         port->sysexActive = false;
         port->sysexOverflow = false;
         port->sysexLength = 0;
@@ -321,8 +326,9 @@ void CKernel::drainSysExOutput()
     void* device = 0;
     unsigned cable = 0;
     size_t length = 0;
+    uint32_t generation = 0;
 
-    while (m_TxQueue.dequeue(device, cable, bytes, sizeof(bytes), length))
+    while (m_TxQueue.dequeue(device, cable, bytes, sizeof(bytes), length, generation))
     {
         if (device == 0 || length == 0)
             continue;
@@ -339,7 +345,8 @@ void CKernel::drainSysExOutput()
             CUSBMIDIDevice* midiDevice = 0;
             for (unsigned i = 0; i < kUSBMidiPortCount; ++i)
             {
-                if (m_USBPorts[i].device == device)
+                if (m_USBPorts[i].device == device &&
+                    m_USBPorts[i].generation == generation)
                 {
                     midiDevice = m_USBPorts[i].device;
                     break;

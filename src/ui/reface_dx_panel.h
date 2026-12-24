@@ -38,7 +38,7 @@ public:
     RefaceDxPanel(platform::minidexed::RefaceDxRuntime& runtime,
                   RefaceDxPanelDisplay& display)
         : runtime_(runtime), editor_(runtime), display_(display),
-          editing_(false), voiceDirty_(false), systemDirty_(false), lastOperationOk_(true) {
+          editing_(false), editingName_(false), editingBytes_(false), nameCursor_(0), byteCursor_(0), voiceDirty_(false), systemDirty_(false), lastOperationOk_(true) {
         draw();
     }
 
@@ -53,21 +53,58 @@ public:
             editor_.nextParameter();
             break;
         case RefaceDxPanelEvent::Back:
-            if (editing_) editing_ = false;
+            if (editing_) { editing_ = false; editingName_ = false; editingBytes_ = false; }
             else editor_.previousPage();
             break;
         case RefaceDxPanelEvent::Select:
             if (!editing_) {
                 RefaceDxParameter p;
-                editing_ = editor_.parameter(editor_.selectedIndex(), p) &&
-                           p.length == 1 && p.minimum < p.maximum;
+                if (editor_.parameter(editor_.selectedIndex(), p) &&
+                    p.length == 10 && p.address.high == 0x30 &&
+                    p.address.low == 0x00) {
+                    editing_ = true;
+                    editingName_ = true;
+                    nameCursor_ = 0;
+                } else if (editor_.parameter(editor_.selectedIndex(), p) &&
+                           p.length > 1 && p.length <= 16) {
+                    editing_ = true;
+                    editingBytes_ = true;
+                    byteCursor_ = 0;
+                } else {
+                    editing_ = editor_.parameter(editor_.selectedIndex(), p) &&
+                               p.length == 1 && p.minimum < p.maximum;
+                }
+            } else if (editingName_) {
+                if (++nameCursor_ >= 10) {
+                    nameCursor_ = 0;
+                    editingName_ = false;
+                    editing_ = false;
+                }
+            } else if (editingBytes_) {
+                RefaceDxParameter p;
+                if (editor_.parameter(editor_.selectedIndex(), p) &&
+                    ++byteCursor_ >= p.length) {
+                    byteCursor_ = 0;
+                    editingBytes_ = false;
+                    editing_ = false;
+                }
             } else {
                 editing_ = false;
             }
             break;
         case RefaceDxPanelEvent::Home:
             editing_ = false;
-            editor_.setPage(RefaceDxMenuPage::VoiceCommon);
+            editingName_ = false;
+            editingBytes_ = false;
+            if (editor_.page() == RefaceDxMenuPage::Operator) {
+                editor_.setOperatorIndex(
+                    static_cast<uint8_t>((editor_.operatorIndex() + 1) % 4));
+            } else if (editor_.page() == RefaceDxMenuPage::Effects) {
+                editor_.setEffectSlot(
+                    static_cast<uint8_t>((editor_.effectSlot() + 1) % 2));
+            } else {
+                editor_.setPage(RefaceDxMenuPage::VoiceCommon);
+            }
             break;
         case RefaceDxPanelEvent::ProgramPrevious:
             return changeProgram(-1);
@@ -87,9 +124,21 @@ public:
         uint8_t bytes[16] = {};
         size_t length = 0;
 
-        std::snprintf(line, sizeof(line), "%-12.12s P%02u%s",
-                      editor_.pageName(), runtime_.currentProgram(),
-                      (editing_ || dirty()) ? "*" : "");
+        if (editor_.page() == RefaceDxMenuPage::Operator) {
+            std::snprintf(line, sizeof(line), "OP%u P%02u%s",
+                          static_cast<unsigned>(editor_.operatorIndex() + 1),
+                          runtime_.currentProgram(),
+                          (editing_ || dirty()) ? "*" : "");
+        } else if (editor_.page() == RefaceDxMenuPage::Effects) {
+            std::snprintf(line, sizeof(line), "FX%u P%02u%s",
+                          static_cast<unsigned>(editor_.effectSlot() + 1),
+                          runtime_.currentProgram(),
+                          (editing_ || dirty()) ? "*" : "");
+        } else {
+            std::snprintf(line, sizeof(line), "%-12.12s P%02u%s",
+                          editor_.pageName(), runtime_.currentProgram(),
+                          (editing_ || dirty()) ? "*" : "");
+        }
         display_.writeLine(0, line);
 
         if (!editor_.parameter(editor_.selectedIndex(), parameter) ||
@@ -113,10 +162,22 @@ public:
             std::snprintf(value, sizeof(value), "DATA");
         }
 
-        std::snprintf(line, sizeof(line), "%c%-10.10s %4s",
-                      editing_ ? '>' : ' ',
-                      parameter.label ? parameter.label : "?",
-                      value);
+        if (editingName_) {
+            const char selected = static_cast<char>(bytes[nameCursor_]);
+            std::snprintf(line, sizeof(line), ">NAME %02u: %c",
+                          static_cast<unsigned>(nameCursor_ + 1),
+                          selected >= 32 && selected <= 126 ? selected : ' ');
+        } else if (editingBytes_) {
+            std::snprintf(line, sizeof(line), ">B%u/%u: %u",
+                          static_cast<unsigned>(byteCursor_ + 1),
+                          static_cast<unsigned>(parameter.length),
+                          static_cast<unsigned>(bytes[byteCursor_]));
+        } else {
+            std::snprintf(line, sizeof(line), "%c%-10.10s %4s",
+                          editing_ ? '>' : ' ',
+                          parameter.label ? parameter.label : "?",
+                          value);
+        }
         display_.writeLine(1, line);
     }
 
@@ -127,6 +188,10 @@ public:
 
 private:
     bool adjust(int direction) {
+        if (editingName_)
+            return adjustVoiceName(direction);
+        if (editingBytes_)
+            return adjustParameterByte(direction);
         RefaceDxParameter p;
         uint8_t data[16] = {};
         size_t length = 0;
@@ -154,6 +219,69 @@ private:
         return lastOperationOk_;
     }
 
+    bool adjustVoiceName(int direction) {
+        uint8_t data[16] = {};
+        size_t length = 0;
+        if (!editor_.read(editor_.selectedIndex(), data, sizeof(data), length) ||
+            length != 10) {
+            lastOperationOk_ = false;
+            draw();
+            return false;
+        }
+        int value = static_cast<int>(data[nameCursor_]);
+        if (value < 32 || value > 126) value = 32;
+        value += direction;
+        if (value < 32) value = 126;
+        if (value > 126) value = 32;
+        data[nameCursor_] = static_cast<uint8_t>(value);
+        lastOperationOk_ = editor_.write(editor_.selectedIndex(), data, length);
+        if (lastOperationOk_) voiceDirty_ = true;
+        draw();
+        return lastOperationOk_;
+    }
+
+    bool adjustParameterByte(int direction) {
+        RefaceDxParameter p;
+        uint8_t data[16] = {};
+        size_t length = 0;
+        if (!editor_.parameter(editor_.selectedIndex(), p) ||
+            p.length <= 1 || p.length > sizeof(data) ||
+            !editor_.read(editor_.selectedIndex(), data, sizeof(data), length) ||
+            length != p.length || byteCursor_ >= length) {
+            lastOperationOk_ = false;
+            draw();
+            return false;
+        }
+        int minimum = 0;
+        int maximum = 127;
+        if (editor_.page() == RefaceDxMenuPage::System) {
+            const unsigned offset =
+                static_cast<unsigned>(p.address.low) + byteCursor_;
+            if (offset == 0x02) maximum = 0;       // Master Tune byte 1
+            else if (offset == 0x03) maximum = 7;  // Master Tune byte 2
+            else if (offset == 0x04 || offset == 0x05) maximum = 15;
+            else if (offset == 0x08) maximum = 2;  // Tempo MSB
+            else if (offset == 0x09) maximum = 127;
+            else {
+                minimum = p.minimum;
+                maximum = p.maximum;
+            }
+        }
+        int value = static_cast<int>(data[byteCursor_]) + direction;
+        if (value < minimum) value = minimum;
+        if (value > maximum) value = maximum;
+        data[byteCursor_] = static_cast<uint8_t>(value);
+        lastOperationOk_ = editor_.write(editor_.selectedIndex(), data, length);
+        if (lastOperationOk_) {
+            if (editor_.page() == RefaceDxMenuPage::System)
+                systemDirty_ = true;
+            else
+                voiceDirty_ = true;
+        }
+        draw();
+        return lastOperationOk_;
+    }
+
     bool changeProgram(int direction) {
         const int current = runtime_.currentProgram();
         const int next = (current + direction + 32) % 32;
@@ -164,6 +292,8 @@ private:
         }
         voiceDirty_ = false;
         editing_ = false;
+        editingName_ = false;
+        editingBytes_ = false;
         lastOperationOk_ = runtime_.selectProgram(static_cast<uint8_t>(next));
         draw();
         return lastOperationOk_;
@@ -183,6 +313,10 @@ private:
     RefaceDxEditor editor_;
     RefaceDxPanelDisplay& display_;
     bool editing_;
+    bool editingName_;
+    bool editingBytes_;
+    uint8_t nameCursor_;
+    uint8_t byteCursor_;
     bool voiceDirty_;
     bool systemDirty_;
     bool lastOperationOk_;
