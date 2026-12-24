@@ -70,6 +70,15 @@ CStdlibApp::TShutdownMode CKernel::Run()
 
     bool lcdReady = m_LCDI2C.Initialize();
     if (lcdReady)
+    {
+        // Circle's CHD44780Device does not propagate PCF8574 NACK errors.
+        // Probe the backpack first so a missing/wrong-address module really
+        // selects the console fallback instead of being reported as active.
+        const uint8_t backpackProbe = 0x08; // backlight on, Enable low
+        lcdReady = m_LCDI2C.Write(MINIREFACEDX_LCD_I2C_ADDRESS,
+                                  &backpackProbe, 1) == 1;
+    }
+    if (lcdReady)
         lcdReady = m_LCD.Initialize();
     m_PanelDisplay.setLCDReady(lcdReady);
     if (lcdReady)
