@@ -24,7 +24,7 @@ The portable runtime and host tests are in place. RefaceDxEngine still wraps the
 
 ## Validation status
 
-GitHub Actions run [51543959418](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543959418) passed all 31 registered CTest tests plus the Python WAV-comparison utility tests. Coverage includes all twelve algorithm paths, sample-identical block rendering, effects parameter boundaries, MIDI/SysEx routing, persistence, editor model, voice stealing and modulation regression. Host tests do not establish Yamaha sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
+GitHub Actions run [51544388649](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51544388649) passed all 32 registered CTest tests plus the Python WAV-comparison utility tests. Coverage includes all twelve algorithm paths, sample-identical voice and full-synth block rendering, effects parameter boundaries, MIDI/SysEx routing, persistence, editor model, voice stealing and modulation regression. Host tests do not establish Yamaha sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
 
 ## Target platform and compatibility goals
 
