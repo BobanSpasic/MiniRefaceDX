@@ -23,7 +23,7 @@ public:
 
     void setReady(bool ready) {
         ready_ = ready;
-        if (ready_) {
+        if (ready_ && device_ != 0) {
             static const char setup[] = "\033d+\033[?25l";
             (void) device_->Write(setup, sizeof(setup) - 1);
         }
@@ -49,7 +49,7 @@ public:
             count = device_->GetColumns();
         std::memcpy(buffer + used, text, count);
         used += count;
-        while (count++ < device_.GetColumns() && used < sizeof(buffer))
+        while (count++ < device_->GetColumns() && used < sizeof(buffer))
             buffer[used++] = ' ';
         (void) device_->Write(buffer, used);
     }
