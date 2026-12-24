@@ -179,8 +179,8 @@ CStdlibApp::TShutdownMode CKernel::Run()
 bool CKernel::initializePanelDisplay()
 {
     using minirefacedx::platform::circle::DisplayType;
-    const unsigned columns = m_Config.lcdColumns;
-    const unsigned rows = m_Config.lcdRows;
+    unsigned columns = m_Config.lcdColumns;
+    unsigned rows = m_Config.lcdRows;
     bool initialized = false;
 
     if (m_Config.display == DisplayType::Console)
@@ -234,6 +234,13 @@ bool CKernel::initializePanelDisplay()
     }
     else if (m_Config.display == DisplayType::ST7789)
     {
+        const unsigned charWidth = m_Config.st7789SmallFont ? 8u : 16u;
+        const unsigned charHeight = m_Config.st7789SmallFont ? 16u : 32u;
+        const unsigned maxColumns = m_Config.st7789Width / charWidth;
+        const unsigned maxRows = m_Config.st7789Height / charHeight;
+        if (maxColumns != 0 && columns > maxColumns) columns = maxColumns;
+        if (maxRows != 0 && rows > maxRows) rows = maxRows;
+
         m_pLCDSPI = new CSPIMaster(
             m_Config.spiClockKHz * 1000u,
             (m_Config.spiMode >> 1) & 1u, m_Config.spiMode & 1u,
