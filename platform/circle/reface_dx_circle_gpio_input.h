@@ -1,0 +1,145 @@
+/*
+ * GPIO scanner for the Reface DX panel on Circle.
+ *
+ * Pins are supplied by the board configuration. Zero disables an input.
+ * This deliberately polls in the application loop (never from an IRQ), so
+ * panel edits cannot race the FM render path.
+ */
+#ifndef MINIREFACEDX_CIRCLE_GPIO_INPUT_H
+#define MINIREFACEDX_CIRCLE_GPIO_INPUT_H
+
+#include "../../src/ui/reface_dx_panel.h"
+#include <circle/gpiopin.h>
+#include <cstdint>
+
+namespace minirefacedx {
+namespace platform {
+namespace circle {
+
+class RefaceDxCircleGPIOInput {
+public:
+    RefaceDxCircleGPIOInput(ui::RefaceDxPanel& panel,
+                            unsigned previousPin, unsigned nextPin,
+                            unsigned backPin, unsigned selectPin,
+                            unsigned homePin, unsigned programPreviousPin,
+                            unsigned programNextPin, unsigned encoderClockPin,
+                            unsigned encoderDataPin, unsigned encoderSwitchPin)
+        : panel_(panel), encoderClock_(0), encoderData_(0), encoderSwitch_(0),
+          encoderState_(0), encoderSteps_(0), switchPressed_(false),
+          switchLongSent_(false), switchDownAt_(0) {
+        const unsigned pins[7] = {previousPin, nextPin, backPin, selectPin,
+            homePin, programPreviousPin, programNextPin};
+        const ui::RefaceDxPanelEvent events[7] = {
+            ui::RefaceDxPanelEvent::Previous, ui::RefaceDxPanelEvent::Next,
+            ui::RefaceDxPanelEvent::Back, ui::RefaceDxPanelEvent::Select,
+            ui::RefaceDxPanelEvent::Home, ui::RefaceDxPanelEvent::ProgramPrevious,
+            ui::RefaceDxPanelEvent::ProgramNext
+        };
+        for (unsigned i = 0; i < 7; ++i) {
+            buttons_[i].pin = pins[i] ? new CGPIOPin(pins[i], GPIOModeInputPullUp) : 0;
+            buttons_[i].event = events[i];
+            buttons_[i].stable = 1;
+            buttons_[i].candidate = 1;
+            buttons_[i].candidateSince = 0;
+        }
+        encoderClock_ = encoderClockPin ? new CGPIOPin(encoderClockPin, GPIOModeInputPullUp) : 0;
+        encoderData_ = encoderDataPin ? new CGPIOPin(encoderDataPin, GPIOModeInputPullUp) : 0;
+        encoderSwitch_ = encoderSwitchPin ? new CGPIOPin(encoderSwitchPin, GPIOModeInputPullUp) : 0;
+    }
+
+    ~RefaceDxCircleGPIOInput() {
+        for (unsigned i = 0; i < 7; ++i) delete buttons_[i].pin;
+        delete encoderClock_;
+        delete encoderData_;
+        delete encoderSwitch_;
+    }
+
+    bool initialize() {
+        if ((encoderClock_ == 0) != (encoderData_ == 0)) return false;
+        if (encoderClock_ && encoderData_)
+            encoderState_ = static_cast<unsigned char>(
+                (encoderClock_->Read() << 1) | encoderData_->Read());
+        if (encoderSwitch_) {
+            switchPressed_ = encoderSwitch_->Read() == 0;
+            switchLongSent_ = false;
+        }
+        return true;
+    }
+
+    void process(uint32_t nowUs) {
+        for (unsigned i = 0; i < 7; ++i) {
+            Button& b = buttons_[i];
+            if (!b.pin) continue;
+            const unsigned sample = b.pin->Read();
+            if (sample != b.candidate) {
+                b.candidate = sample;
+                b.candidateSince = nowUs;
+            } else if (sample != b.stable &&
+                       static_cast<uint32_t>(nowUs - b.candidateSince) >= 20000u) {
+                b.stable = sample;
+                if (b.stable == 0) panel_.handle(b.event);
+            }
+        }
+
+        if (encoderClock_ && encoderData_) {
+            const unsigned char state = static_cast<unsigned char>(
+                (encoderClock_->Read() << 1) | encoderData_->Read());
+            static const int8_t transitions[16] = {
+                 0, -1,  1,  0,  1,  0,  0, -1,
+                -1,  0,  0,  1,  0,  1, -1,  0
+            };
+            encoderSteps_ += transitions[(encoderState_ << 2) | state];
+            encoderState_ = state;
+            if (encoderSteps_ >= 4) {
+                panel_.handle(ui::RefaceDxPanelEvent::Next);
+                encoderSteps_ = 0;
+            } else if (encoderSteps_ <= -4) {
+                panel_.handle(ui::RefaceDxPanelEvent::Previous);
+                encoderSteps_ = 0;
+            }
+        }
+
+        if (encoderSwitch_) {
+            const bool down = encoderSwitch_->Read() == 0;
+            if (down && !switchPressed_) {
+                switchPressed_ = true;
+                switchLongSent_ = false;
+                switchDownAt_ = nowUs;
+            } else if (down && switchPressed_ && !switchLongSent_ &&
+                       static_cast<uint32_t>(nowUs - switchDownAt_) >= 800000u) {
+                switchLongSent_ = true;
+                panel_.handle(ui::RefaceDxPanelEvent::Save);
+            } else if (!down && switchPressed_) {
+                switchPressed_ = false;
+                if (!switchLongSent_)
+                    panel_.handle(ui::RefaceDxPanelEvent::Select);
+            }
+        }
+    }
+
+private:
+    struct Button {
+        CGPIOPin* pin;
+        ui::RefaceDxPanelEvent event;
+        unsigned stable;
+        unsigned candidate;
+        uint32_t candidateSince;
+    };
+
+    ui::RefaceDxPanel& panel_;
+    Button buttons_[7];
+    CGPIOPin* encoderClock_;
+    CGPIOPin* encoderData_;
+    CGPIOPin* encoderSwitch_;
+    unsigned char encoderState_;
+    int encoderSteps_;
+    bool switchPressed_;
+    bool switchLongSent_;
+    uint32_t switchDownAt_;
+};
+
+} // namespace circle
+} // namespace platform
+} // namespace minirefacedx
+
+#endif
