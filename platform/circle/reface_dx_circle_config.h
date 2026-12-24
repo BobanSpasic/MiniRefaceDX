@@ -36,6 +36,7 @@ struct RefaceDxCircleConfig {
     unsigned panelPrevPin, panelNextPin, panelBackPin, panelSelectPin;
     unsigned panelHomePin, panelProgramPrevPin, panelProgramNextPin;
     unsigned panelEncoderClockPin, panelEncoderDataPin, panelEncoderSwitchPin;
+    unsigned longPressTimeoutMs;
     bool encoderEnabled;
 
     RefaceDxCircleConfig();
