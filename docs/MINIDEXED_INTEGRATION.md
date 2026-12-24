@@ -103,3 +103,21 @@ hardware setup task; no physical LCD support is claimed yet.
 ## Standalone panel navigation
 
 The standalone panel uses Back to move to the preceding page (Voice Common → System → Effects → Operator → Voice Common). Home returns to Voice Common on the common/system pages; on the Operator page it advances the selected operator (1–4), and on Effects it switches between effect slots (1–2). The header identifies the active operator/effect slot. Select enters/exits one-byte editing. For multi-byte fields, Select advances the byte cursor and Previous/Next adjusts the selected raw 7-bit byte; Back exits editing. For the ten-character voice name, Select advances the character cursor and Previous/Next edits the printable character. A long encoder press saves pending changes.
+
+
+## HD44780 character LCD with I2C backpack
+
+The standalone Pi 4 application now uses Circle's `CHD44780Device` driver and `CI2CMaster` for an HD44780-compatible character LCD connected through a PCF8574-style I2C backpack. The default is a 16x2 display at I2C address `0x27`. The driver uses the common backpack mapping RS=P0, RW=P1, Enable=P2, backlight=P3 and LCD data D4-D7=P4-P7. The console display remains an automatic fallback if I2C or LCD initialization fails.
+
+The following Make variables configure the display:
+
+- `LCD_I2C_ADDRESS=0x27` (common alternatives include `0x3F`; use the address actually configured on the backpack).
+- `LCD_COLUMNS=16` and `LCD_ROWS=2` (set these to the physical LCD dimensions).
+- `LCD_I2C_CONFIG=0` (Circle GPIO mapping configuration).
+- `LCD_I2C_FAST_MODE=FALSE` (standard 100 kHz mode; enable fast mode only if the backpack and wiring support it).
+
+On Raspberry Pi 4, Circle obtains the I2C controller device number from `CMachineInfo`; the default mapping is the board's I2C1 pins GPIO2 (SDA) and GPIO3 (SCL). Connect backpack SDA/SCL to those pins and share ground. Power the backpack from a suitable supply and ensure its pull-ups do not pull Pi GPIO lines above 3.3 V. Many LCD backpacks are powered at 5 V and have 5 V pull-ups; use a bidirectional I2C level shifter or verify the backpack's pull-up arrangement before connecting directly to the Pi.
+
+Build the optional Circle display addon before linking the application; `scripts/build-circle-pi4.sh` now does this automatically. If the configured address, pin mapping or backpack wiring is incorrect, firmware startup logs a warning and the panel falls back to stdio/serial output rather than stopping audio/MIDI initialization.
+
+This driver uses Circle's standard PCF8574 bit mapping. Some non-standard backpacks wire the expander pins differently; those require a matching mapping adjustment in Circle's HD44780 driver.
