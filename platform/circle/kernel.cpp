@@ -237,8 +237,14 @@ bool CKernel::initializePanelDisplay()
     {
         const unsigned charWidth = m_Config.st7789SmallFont ? 8u : 16u;
         const unsigned charHeight = m_Config.st7789SmallFont ? 16u : 32u;
-        const unsigned maxColumns = m_Config.st7789Width / charWidth;
-        const unsigned maxRows = m_Config.st7789Height / charHeight;
+        const bool quarterTurn = m_Config.st7789Rotation == 90 ||
+                                 m_Config.st7789Rotation == 270;
+        const unsigned effectiveWidth = quarterTurn
+            ? m_Config.st7789Height : m_Config.st7789Width;
+        const unsigned effectiveHeight = quarterTurn
+            ? m_Config.st7789Width : m_Config.st7789Height;
+        const unsigned maxColumns = effectiveWidth / charWidth;
+        const unsigned maxRows = effectiveHeight / charHeight;
         if (maxColumns != 0 && columns > maxColumns) columns = maxColumns;
         if (maxRows != 0 && rows > maxRows) rows = maxRows;
 
