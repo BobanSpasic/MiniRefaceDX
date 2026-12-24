@@ -53,11 +53,11 @@ int main() {
     assert(engine.isReady());
 
     assert(engine.noteOn(60, 100) == rdx::EngineStatus::Ok);
-    float left[128] = {};
-    float right[128] = {};
-    assert(engine.render(left, right, 128) == rdx::EngineStatus::Ok);
+    float left[192] = {};
+    float right[192] = {};
+    assert(engine.render(left, right, 192) == rdx::EngineStatus::Ok);
     bool audible = false;
-    for (size_t i = 0; i < 128; ++i) {
+    for (size_t i = 0; i < 192; ++i) {
         assert(std::isfinite(left[i]));
         assert(std::isfinite(right[i]));
         assert(left[i] == right[i]);
@@ -83,7 +83,7 @@ int main() {
     float fxLeft[64] = {};
     float fxRight[64] = {};
     assert(engine.render(fxLeft, fxRight, 64) == rdx::EngineStatus::Ok);
-    for (size_t i = 0; i < 64; ++i) {
+    for (size_t i = 0; i < 192; ++i) {
         assert(std::isfinite(fxLeft[i]));
         assert(std::isfinite(fxRight[i]));
     }
@@ -103,9 +103,9 @@ int main() {
         assert(engine.applyParameterChange({0x30,0x00,0x10},
                                            &algorithm, 1) == rdx::EngineStatus::Ok);
         assert(engine.noteOn(60, 100) == rdx::EngineStatus::Ok);
-        float algorithmLeft[64] = {};
-        float algorithmRight[64] = {};
-        assert(engine.render(algorithmLeft, algorithmRight, 64) == rdx::EngineStatus::Ok);
+        float algorithmLeft[192] = {};
+        float algorithmRight[192] = {};
+        assert(engine.render(algorithmLeft, algorithmRight, 192) == rdx::EngineStatus::Ok);
         bool algorithmAudible = false;
         for (size_t i = 0; i < 64; ++i) {
             assert(std::isfinite(algorithmLeft[i]));
