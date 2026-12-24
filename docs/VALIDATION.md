@@ -11,6 +11,26 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 - Measure both effects slots individually and in combinations.
 - Measure worst-case Pi 4 CPU time, memory and audio underruns at target sample rate and polyphony.
 
+## Audio reference comparison
+
+Use `tools/compare_audio.py` to compare a 16-bit PCM WAV captured from a
+physical Reface DX with a WAV rendered by MiniRefaceDX. Keep the sample rate,
+channel count, note, velocity, MIDI channel, effects and recording gain the
+same. The tool does not auto-align or normalize audio; supply explicit start
+offsets for leading silence or trigger latency.
+
+```sh
+python3 tools/compare_audio.py ref-dx.wav minirefacedx.wav \
+  --reference-start 0.05 --candidate-start 0.05 --duration 3.0 \
+  --json comparison.json
+```
+
+It reports per-channel DC offset, RMS/peak level, level difference, RMSE,
+MAE, SNR, correlation and clipping fraction. Optional `--max-rmse` and
+`--min-correlation` arguments make a capture pair suitable for scripted
+regression gates. No Yamaha reference recordings or factory preset bank are
+bundled with the repository.
+
 ## Voice model and persistence
 
 - Round-trip common and four operator blocks without changing bytes.
