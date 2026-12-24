@@ -14,6 +14,7 @@
 // buffer sized for the largest single effect that ever needs it (FxReverb,
 // which needs 24276 floats; rounded up to 24576 for margin).
 #pragma once
+#include "dx_engine_config.h"
 #include <cstdint>
 #include <cstring>
 #include "RDX_Types.h"

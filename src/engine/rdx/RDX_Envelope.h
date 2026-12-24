@@ -45,20 +45,15 @@ public:
     }
 
     inline void gate(bool g) {
-        bool was = gate_; gate_ = g;
-        bool glide = (common_.monoPoly != RDX_MODE_POLY) && (common_.portaTime > 0);
-        if (!glide) {
-            if (g && !was) { if (stage_ == Stage::IDLE || stage_ == Stage::RELEASE ) currentL_ = 0.0f; enterStage(Stage::ATTACK); }
-            else if (!g && was) { if (stage_ != Stage::IDLE && stage_ != Stage::RELEASE) enterStage(Stage::RELEASE); }
-        } else {
-            if (g && was) { /* do nothing */ }
-            else if (g && !was){
-                if (common_.monoPoly == RDX_MODE_MONO_LEGATO) { enterStage(Stage::ATTACK); }
-                else if (common_.monoPoly == RDX_MODE_MONO_FULL) {
-                    if (stage_ == Stage::IDLE || stage_ == Stage::RELEASE ) currentL_ = 0.0f;
-                    enterStage(Stage::ATTACK);
-                }
-            }
+        const bool was = gate_;
+        gate_ = g;
+        if (g && !was) {
+            if (stage_ == Stage::IDLE || stage_ == Stage::RELEASE) currentL_ = 0.0f;
+            enterStage(Stage::ATTACK);
+        } else if (!g && was && stage_ != Stage::IDLE && stage_ != Stage::RELEASE) {
+            // Note-off must release in mono/portamento modes too. Glide belongs
+            // to note transitions in RDX_Voice, not envelope gate semantics.
+            enterStage(Stage::RELEASE);
         }
     }
 

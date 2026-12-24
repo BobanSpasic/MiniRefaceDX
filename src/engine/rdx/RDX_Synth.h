@@ -5,6 +5,7 @@
 // RDX_Synth.h
 #pragma once
 #include <cstring>
+#include <cmath>
 #include "dx_engine_config.h"
 #include "RDX_Voice.h"
 #include "RDX_Types.h"
@@ -24,6 +25,7 @@ public:
         outputGain_ = 0.0f;
         for (int i = 0; i < MAX_VOICES; i++) { voices_[i].init(); }
         state_.workingPatch = patch;
+        derive();
         calcOutputGain();
         state_.storedPatch = patch;
     }
@@ -53,15 +55,52 @@ public:
     }
 
     void __attribute__((always_inline, hot)) RAM_HOT(renderAudioBlock)(float* outL, float* outR, uint32_t len = DMA_BUFFER_LEN) {
-        float sample = 0.f;
-        for (int i = 0; i < MAX_VOICES; i++) {
-            if (!voices_[i].isActive()) continue; // skip idle voices — re-synced on noteOn via syncLFO()
-            voices_[i].updateLfo();
+        for (int voice = 0; voice < MAX_VOICES; ++voice) {
+            if (voices_[voice].isActive())
+                voices_[voice].updateLfo();
         }
-        for (uint32_t i = 0; i < len; ++i) {
-            sample = process();
-            outL[i] = sample;
-            outR[i] = sample;
+
+        for (uint32_t offset = 0; offset < len; offset += RDX_RENDER_CHUNK) {
+            uint32_t count = len - offset;
+            if (count > RDX_RENDER_CHUNK)
+                count = RDX_RENDER_CHUNK;
+            float mix[RDX_RENDER_CHUNK] = {};
+
+            // Voice-major block processing retains the sample-major summation
+            // order for each output frame while keeping operator state local.
+            for (int voice = 0; voice < MAX_VOICES; ++voice) {
+                if (!voices_[voice].isActive())
+                    continue;
+                voices_[voice].renderChunk(renderScratch_, count,
+                    patch_.common.monoPoly != RDX_MODE_POLY);
+                for (uint32_t i = 0; i < count; ++i)
+                    mix[i] += renderScratch_.wave[0][i] * outputGain_;
+            }
+
+            for (uint32_t i = 0; i < count; ++i) {
+                outL[offset + i] = mix[i];
+                outR[offset + i] = mix[i];
+            }
+        }
+    }
+
+    inline void derive() {
+        for (int i = 0; i < 4; ++i) {
+            const RDX_OpParams& op = patch_.ops[i];
+            float coefficient = 0.0f;
+            if (op.freqMode == RDX_FREQ_RATIO) {
+                coefficient = op.freqCoarse > 0
+                    ? static_cast<float>(op.freqCoarse) + op.freqFine * 0.01f
+                    : 0.5f + op.freqFine * 0.005f;
+            } else {
+                float coarse = static_cast<float>(op.freqCoarse >> 3);
+                if (coarse > 3.0f) coarse = 3.0f;
+                coefficient = powf(10.0f, coarse) *
+                    powf(9.772f, op.freqFine * 0.01010101f);
+            }
+            ctl_.freqCoef[i] = coefficient;
+            ctl_.detuneCoef[i] = powf(
+                1.00033913f, static_cast<float>(static_cast<int>(op.freqDetune) - 64));
         }
     }
 
@@ -124,6 +163,7 @@ public:
     }
 
     void processCC(int channel, uint8_t cc, uint8_t val) {
+        bool frequencyChanged = false;
         switch (cc) {
             case 0: ctl_.wantBankMSB = val & 0x7F; break;
             case 32: ctl_.wantBankLSB = val & 0x7F; break;
@@ -146,30 +186,32 @@ public:
             case 85: patch_.ops[0].outLevel = val; break;
             case 86: patch_.ops[0].feedback = val; break;
             case 87: patch_.ops[0].fbType = val; break;
-            case 88: patch_.ops[0].freqMode = val; break;
-            case 89: patch_.ops[0].freqCoarse = val; break;
-            case 90: patch_.ops[0].freqFine = val; break;
+            case 88: patch_.ops[0].freqMode = val; frequencyChanged = true; break;
+            case 89: patch_.ops[0].freqCoarse = val; frequencyChanged = true; break;
+            case 90: patch_.ops[0].freqFine = val; frequencyChanged = true; break;
             case 102: patch_.ops[1].outLevel = val; break;
             case 103: patch_.ops[1].feedback = val; break;
             case 104: patch_.ops[1].fbType = val; break;
-            case 105: patch_.ops[1].freqMode = val; break;
-            case 106: patch_.ops[1].freqCoarse = val; break;
-            case 107: patch_.ops[1].freqFine = val; break;
+            case 105: patch_.ops[1].freqMode = val; frequencyChanged = true; break;
+            case 106: patch_.ops[1].freqCoarse = val; frequencyChanged = true; break;
+            case 107: patch_.ops[1].freqFine = val; frequencyChanged = true; break;
             case 108: patch_.ops[2].outLevel = val; break;
             case 109: patch_.ops[2].feedback = val; break;
             case 110: patch_.ops[2].fbType = val; break;
-            case 111: patch_.ops[2].freqMode = val; break;
-            case 112: patch_.ops[2].freqCoarse = val; break;
-            case 113: patch_.ops[2].freqFine = val; break;
+            case 111: patch_.ops[2].freqMode = val; frequencyChanged = true; break;
+            case 112: patch_.ops[2].freqCoarse = val; frequencyChanged = true; break;
+            case 113: patch_.ops[2].freqFine = val; frequencyChanged = true; break;
             case 114: patch_.ops[3].outLevel = val; break;
             case 115: patch_.ops[3].feedback = val; break;
             case 116: patch_.ops[3].fbType = val; break;
-            case 117: patch_.ops[3].freqMode = val; break;
-            case 118: patch_.ops[3].freqCoarse = val; break;
-            case 119: patch_.ops[3].freqFine = val; break;
+            case 117: patch_.ops[3].freqMode = val; frequencyChanged = true; break;
+            case 118: patch_.ops[3].freqCoarse = val; frequencyChanged = true; break;
+            case 119: patch_.ops[3].freqFine = val; frequencyChanged = true; break;
             case 120: voiceAlloc_.allSoundOff(voices_, MAX_VOICES);
-            case 123: voiceAlloc_.allNotesOff(voices_, MAX_VOICES);
+            case 123: voiceAlloc_.allNotesOff(voices_, MAX_VOICES); break;
         }
+        if (frequencyChanged)
+            derive();
     }
 
     void updatePB(int channel, int val) {
@@ -206,4 +248,5 @@ private:
     float polyMixCoeff_ = 1.0f;
     float outputGain_ = 1.0f;
     int voiceUpdateIdx_ = 0;
+    RdxVoiceBlockScratch renderScratch_{};
 };
