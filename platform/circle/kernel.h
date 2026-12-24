@@ -10,6 +10,10 @@
 #include "../../src/platform/minidexed/reface_dx_din_midi_input.h"
 #include "../../src/platform/minidexed/reface_dx_sysex_tx_queue.h"
 
+#ifndef MINIREFACEDX_DIN_UART_DEVICE
+#define MINIREFACEDX_DIN_UART_DEVICE 0
+#endif
+
 class CKernel : public CStdlibAppStdio
 {
 public:
@@ -32,9 +36,6 @@ private:
     minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination m_DINDestination;
     minirefacedx::platform::minidexed::RefaceDxCircleBridge m_Bridge;
     CPWMSoundBaseDevice m_Sound;
-#ifndef MINIREFACEDX_DIN_UART_DEVICE
-#define MINIREFACEDX_DIN_UART_DEVICE 0
-#endif
     CSerialDevice m_DINSerial;
     minirefacedx::platform::minidexed::RefaceDxDinMidiInput<minirefacedx::platform::minidexed::RefaceDxCircleBridge> m_DINMidiInput;
     CUSBMIDIDevice* m_pMIDIDevice;
