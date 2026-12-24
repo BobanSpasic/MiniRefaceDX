@@ -111,7 +111,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
 
     m_DINDestination.device = &m_DINSerial;
     m_bDINReady = m_DINSerial.Initialize(
-        31250, 8, 1, CSerialDevice::ParityNone);
+        m_Config.midiBaudRate, 8, 1, CSerialDevice::ParityNone);
     if (m_bDINReady)
         mLogger.Write(GetKernelName(), LogNotice,
                       "DIN MIDI UART active at 31250 baud");
