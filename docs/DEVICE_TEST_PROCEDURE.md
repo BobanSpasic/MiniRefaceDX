@@ -1,75 +1,74 @@
 # Raspberry Pi 4 and Reface DX device test procedure
 
-This procedure is the final release gate after the Circle application hooks have been applied. Host CI cannot replace these tests.
+This procedure is the final hardware release gate. Host CI and a successful cross-build cannot replace these tests.
 
-## 1. Prepare the MiniDexed image
+## 1. Build and prepare the SD card
 
-- Build the MiniDexed/Circle application with the Reface DX bridge enabled.
-- Match SAMPLE_RATE to the configured sound device.
-- Confirm DMA_BUFFER_LEN and the MiniDexed audio queue block size are compatible with the engine's 64-frame render blocks.
-- Create /reface/voice on the mounted SD card.
-- Confirm the application reports initialized voice and system storage.
+- Clone MiniRefaceDX, initialize the pinned Circle dependencies with `scripts/init-circle-submodules.sh`, and build with `scripts/build-circle-pi4.sh` using the documented Arm GNU 13.2.rel1 toolchain.
+- Copy the generated Circle firmware/kernel image and the repository's `minirefacedx.ini` to the SD card as required by the Circle boot setup. The INI file belongs at the SD-card root.
+- The default INI selects an HD44780 16×2 display with a PCF8574 I²C backpack at address `0x27`. Verify backpack address and 3.3 V-safe I²C pull-ups before connecting.
+- Configure only the panel GPIO pins that are physically wired. GPIO numbers in the INI are Broadcom (BCM) numbers; panel buttons/encoder use zero as disabled.
+- Confirm the application mounts the SD card, initializes voice/system storage and reports the selected display. If the display fails to initialize, verify console fallback while audio/MIDI startup continues.
 
 ## 2. Connect MIDI
 
-Verify both transport paths separately:
+Verify DIN and USB paths separately:
 
-- DIN: Reface DX MIDI OUT → Raspberry Pi DIN MIDI IN; Raspberry Pi DIN MIDI OUT → Reface DX MIDI IN. The default Circle UART device is 0 (GPIO14 RX / GPIO15 TX); confirm the configured UART and electrical MIDI interface before connecting.
-- USB: connect one class-compliant USB MIDI interface or device and verify the USB host path. Then connect at least two interfaces simultaneously (the firmware supports up to eight) and verify notes and SysEx on each. Send overlapping fragmented voice dumps from different interfaces; confirm each dump is assembled independently and every reply returns to the originating interface and virtual cable. Unplug one interface during/after a dump and confirm no queued reply is sent to a different device.
+- DIN: Reface DX MIDI OUT → Raspberry Pi DIN MIDI IN; Raspberry Pi DIN MIDI OUT → Reface DX MIDI IN. The default Circle UART device is 0 (normally GPIO14 RX / GPIO15 TX); confirm the selected UART and electrical MIDI interface before connecting.
+- USB: connect one class-compliant USB MIDI interface/device, then connect multiple interfaces simultaneously. The firmware supports up to eight active USB MIDI interfaces. Send overlapping fragmented voice dumps from different interfaces; confirm independent assembly and that every reply returns to the originating interface and virtual cable. Unplug one interface during/after a dump and confirm no queued reply is sent to a different device.
 
-DIN MIDI uses 31.25 kbit/s, 8-N-1. Avoid a MIDI-thru loop while testing. Select a known channel on both devices, then repeat the tests with MiniRefaceDX omni receive enabled. Verify channel running status, one-data-byte Program Change/Channel Pressure messages, real-time clock/active sensing between data bytes, and a complete fragmented voice SysEx transfer over each transport. Confirm replies return through the same transport that received the request. Repeat with DIN and USB traffic active simultaneously, including real-time clock bytes inside SysEx.
+DIN MIDI defaults to 31.25 kbit/s, 8-N-1. Avoid a MIDI-thru loop. Select a known channel on both devices, then repeat with MiniRefaceDX omni receive enabled. Verify running status, one-data-byte Program Change/Channel Pressure messages, real-time bytes interleaved with data/SysEx and complete fragmented voice SysEx transfers. Repeat with DIN and USB traffic active simultaneously.
 
 ## 3. Verify identity and system SysEx
 
 - Send the universal identity request to MiniRefaceDX and verify the Reface DX identity reply.
 - Request System Common from the Reface DX and verify the 32-byte block and checksum.
-- Change receive channel and MIDI Control Mode in MiniRefaceDX, save settings, power-cycle, and confirm persistence.
+- Change receive channel and MIDI Control Mode in MiniRefaceDX, save settings, power-cycle and confirm persistence.
 - Request individual system parameters and compare returned values with the instrument.
 
 ## 4. Verify voice SysEx round-trip
 
 - Select a known voice on the Reface DX and request its bulk voice dump.
-- Capture the seven-message dump to a .syx file.
+- Capture the seven-message dump to a `.syx` file.
 - Import the file into a chosen MiniRefaceDX program slot.
 - Compare the ten-character voice name, common parameters and all four operator blocks in the editor.
-- Export the selected program as .syx and transmit it back to the Reface DX.
-- Read the voice back from the Reface DX and compare the block data/checksums.
-- Repeat with a concatenated multi-voice file and with header/footer blocks omitted if the source file format permits.
+- Export the selected program as `.syx` and transmit it back to the Reface DX.
+- Read the voice back from the Reface DX and compare block data/checksums.
+- Repeat with a concatenated multi-voice file and with header/footer blocks omitted if the source format permits.
 
 Do not mark Soundmondo compatibility complete until an actual Soundmondo export/import has been exercised with the instrument.
 
-## 5. Verify synthesis and controls
+## 5. Verify synthesis, displays and controls
 
 - Test all twelve algorithms with a repeatable note sequence.
-- Test each operator's envelope, frequency mode, coarse/fine, detune, feedback and output level.
+- Test operator envelopes, frequency mode, coarse/fine, detune, feedback and output level.
 - Test pitch envelope, LFO, pitch bend, velocity, sustain and portamento.
 - Test each effect type in both effect slots, then combinations and effect order.
 - Test program changes across all four banks and all eight slots.
-- Test MIDI Control Mode off/on and each mapped extended CC.
-- Test omni mode with multiple MIDI channels.
-- Stop Active Sensing and verify all notes are released after the 300 ms timeout.
+- Test MIDI Control Mode off/on, mapped extended CCs and omni receive.
+- Stop Active Sensing and verify all notes are released after the configured timeout.
+- Verify the HD44780 I²C backpack first, including correct address and safe I²C voltage. Also test direct GPIO HD44780, SSD1306 and ST7789 when those displays are available.
+- Verify button debounce, encoder direction, short press Select, long press Save, page navigation and program selection.
 
 ## 6. Verify audio deadlines
 
-Run the maximum intended polyphony with both effect slots active and sustained notes.
+Run maximum intended polyphony with both effect slots active and sustained notes. Record:
 
-Record:
-
-- Sample rate and DMA_BUFFER_LEN.
-- Maximum and average render time per 64-frame block.
-- Audio underrun/dropout counters.
+- Sample rate and audio block size.
+- Maximum and average render time per block and calculated block deadline.
+- Audio underrun/dropout counters and minimum queue depth.
 - CPU load and memory use.
 - Whether UI edits, program changes and SysEx transfers cause audible glitches.
 
-At 44.1 kHz, a 64-frame block is approximately 1.45 ms; at 48 kHz it is approximately 1.33 ms. The worst-case render time must remain comfortably below the selected block deadline.
+At 44.1 kHz, a 64-frame block is approximately 1.45 ms; at 48 kHz it is approximately 1.33 ms. The worst-case render time must remain comfortably below the actual queue deadline. Preserve the runtime diagnostic logs with the measurements.
 
 ## 7. Verify storage recovery
 
 - Save all 32 programs and system settings.
 - Power-cycle and reload every slot.
-- Interrupt a save only in a controlled test setup; verify that the backup recovery path restores the last valid file.
-- Confirm that corrupt CRCs are reported/rejected rather than loaded as patches.
+- Interrupt a save only in a controlled test setup; verify that backup recovery restores the last valid file.
+- Confirm corrupt CRCs are reported/rejected rather than loaded as patches.
 
 ## Release evidence
 
-Attach the Circle build log, Pi 4 timing results, MIDI capture files, voice round-trip comparison and a short audio recording to the release issue. Until those artifacts exist, the project is host-tested but not hardware-validated.
+Attach the Circle build log, Pi 4 boot log, timing/underrun results, display/control test notes, MIDI captures, voice round-trip comparison and matched audio recording to the release issue. Until those artifacts exist, the project is CI-tested and cross-buildable but not hardware-validated.
