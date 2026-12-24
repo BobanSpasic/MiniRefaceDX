@@ -61,3 +61,14 @@ cd build && ctest --output-on-failure
 ```
 
 The host build is not a Circle firmware build.
+
+
+### HD44780 I2C panel
+
+The standalone Circle Pi 4 target supports an HD44780 LCD with the common PCF8574 I2C backpack. Defaults are 16x2 at address `0x27`. Configure alternate modules at build time, for example:
+
+```sh
+make -C platform/circle LCD_I2C_ADDRESS=0x3F LCD_COLUMNS=20 LCD_ROWS=4
+```
+
+The LCD uses Circle's standard backpack mapping; the console remains the fallback if the LCD does not initialize. See [the integration guide](docs/MINIDEXED_INTEGRATION.md#hd44780-character-lcd-with-i2c-backpack) for wiring, I2C bus selection and 3.3 V safety.
