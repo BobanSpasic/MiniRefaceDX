@@ -1,64 +1,53 @@
-# Porting plan
+# Porting plan and implementation status
 
-## 1. Establish the platform baseline
+MiniRefaceDX is a separate Raspberry Pi 4 / Circle project targeting close Yamaha Reface DX reproduction and native Reface DX SysEx compatibility. The original MiniDexed repository and TX81Z code are not modified.
 
-- Pin the MiniDexed source revision and Circle version used as the hardware baseline.
-- Identify the existing audio callback/block size, sample format, sample rate and timing budget on Raspberry Pi 4.
-- Map MiniDexed MIDI input/output, display, buttons, configuration and patch storage interfaces.
-- Keep this repository independent; do not modify the original MiniDexed repository or TX81Z code.
+## 1. Platform baseline — implemented
 
-## 2. Engine provenance and source audit
+- Pinned the MiniDexed-compatible Circle/Newlib dependency chain.
+- Added a standalone Circle Pi 4 application, build script and CI cross-build.
+- Added PWM stereo audio, SD-card persistence, DIN UART MIDI and up to eight USB MIDI interfaces.
+- Added independent per-USB-device SysEx assembly and same-transport/cable reply routing.
+- Added runtime INI configuration and HD44780, SSD1306, ST7789 and console display support.
 
-Candidate: PicoFaceDX in [PicoVintageSynthCollection](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX), derived from [RDX-Reface-DX-emu](https://github.com/copych/RDX-Reface-DX-emu). The project has confirmation that the candidate engine is GPLv3, and MiniRefaceDX now includes the GPLv3 license text.
+See [Circle dependencies and build](CIRCLE_SUBMODULES_AND_BUILD.md) and [hardware configuration](MINIDEXED_INTEGRATION.md).
 
-Before and during the source port:
-- Review source headers and attribution requirements file by file.
-- Identify code specific to RP2350, Arduino/ESP32, Pico SDK, and the source project's UI, MIDI dispatch and persistence.
-- Port the portable `dx_engine` layer first; do not carry over the PicoFace instrument adapter or board-specific glue.
-- Keep a provenance record for every imported or adapted file, including source path, upstream revision and local modifications.
-- Verify factory presets and other bundled assets separately; the engine license confirmation does not automatically cover them.
+## 2. Engine provenance and source audit — integrated, compliance obligations ongoing
 
-Engine source import may now proceed under GPLv3, subject to the source audit and asset-specific checks above.
+The synthesis engine originates from [PicoFaceDX](https://github.com/Michi71/PicoVintageSynthCollection/tree/main/instruments/PicoFaceDX), derived from [RDX-Reface-DX-emu](https://github.com/copych/RDX-Reface-DX-emu). The candidate engine license was confirmed as GPLv3, and the project includes GPLv3 terms.
 
-## 3. Portable synthesis core
+Continue to:
+- Preserve upstream copyright/license notices and local modification records.
+- Review provenance for imported/adapted files.
+- Verify bundled factory presets and other assets separately; engine licensing does not automatically cover assets.
+- Provide corresponding source and GPLv3-required materials when distributing binaries.
 
-Port only the engine layer initially:
-- Four operators and all twelve algorithms.
-- Operator frequency modes, detune, feedback and output levels.
-- Reface DX amplitude envelopes and pitch envelope.
-- LFO behavior and modulation routing.
-- Voice allocation, note priority, sustain and release behavior.
-- Effects chain, with explicit memory and CPU budgets for Raspberry Pi 4.
+See [third-party notices](THIRD_PARTY_NOTICES.md).
 
-The engine interface should accept note, controller and patch events and render audio into a MiniDexed-compatible buffer. It must not depend on Circle or hardware registers.
+## 3. Portable synthesis core — implemented, sound calibration pending
 
-## 4. MiniDexed adapter
+Integrated four operators, all twelve algorithms, envelopes, LFO, pitch envelope, voice allocation and two effects slots. FM1-RDX DSP/performance work includes operator coefficient derivation, AM clamping, attack-aware allocation and a bounded block-render path with host equivalence tests.
 
-Implement a narrow adapter for:
-- Audio rendering and sample-rate/block-size conversion if required.
-- MIDI event delivery and outgoing SysEx.
-- Timing and any required lookup-table initialization.
-- Patch loading/saving using MiniDexed's storage conventions.
-- Display and physical controls after the synthesis and protocol layers are stable.
+Remaining: verify behavior against Yamaha documentation and physical reference captures, calibrate envelopes/keyboard scaling/effects, and measure Pi 4 worst-case CPU/render time at target polyphony.
 
-## 5. Reface DX MIDI and SysEx
+## 4. Platform adapter and panel — integrated, physical validation pending
 
-Implement and test:
-- Channel voice messages, program changes and relevant controllers.
-- Yamaha identity and device handling where appropriate.
-- Parameter change and parameter request.
-- Single voice and bulk voice dump receive/transmit.
-- Exact address layout, payload lengths, 7-bit data constraints and checksums.
-- Safe handling of malformed, truncated and oversized SysEx messages.
+The standalone Circle app binds the runtime to PWM audio, MIDI, SD storage, display and GPIO input. The panel provides Voice Common, Operator, Effects and System pages, voice-name editing, byte-wise multi-byte editing, program navigation and save operations.
 
-Use documented Yamaha specifications and captured reference-device traffic as the authority. Do not assume that a similarly named DX7 or TX81Z message is interchangeable.
+The panel is independent of MiniDexed's DX7-specific menu. The engine remains single-instance because the imported engine uses global `RDX_State`.
 
-## 6. Validation gates
+Remaining: boot the firmware on Pi 4, validate display wiring and controls, measure audio deadlines and stress-test simultaneous USB/DIN MIDI.
 
-- Host tests for patch parsing, serialization, parameter mapping and SysEx checksums.
-- Deterministic engine render tests and regression audio fixtures.
-- Build and runtime tests on Raspberry Pi 4.
-- Measure worst-case render time with effects enabled and maximum intended polyphony.
-- Test voice exchange with Reface DX hardware; test compatible workflows with Dexed and Soundmondo where supported.
+## 5. Reface DX MIDI and SysEx — implemented in software, hardware interoperability pending
 
-A milestone is complete only when its tests and limitations are documented.
+Implemented Yamaha identity, voice/system dumps, parameter change/request, dump request/reply, channel MIDI, extended MIDI Control Mode mappings, concatenated `.syx` import/export and bounded fragmented SysEx processing.
+
+Remaining: compare captures and complete voice/system round-trips with a physical Reface DX. Do not infer DX7 or TX81Z compatibility from shared Yamaha branding.
+
+## 6. Validation and release gates
+
+- Host CTest and WAV utility tests pass in CI.
+- Circle Pi 4 firmware cross-build passes in CI.
+- Physical Pi 4 boot, real-time audio timing/underruns, display/control tests, USB/DIN stress tests and Reface DX SysEx/audio comparisons are not yet evidenced.
+
+Use [VALIDATION.md](VALIDATION.md) and [DEVICE_TEST_PROCEDURE.md](DEVICE_TEST_PROCEDURE.md) to record results. A successful host build or cross-build is not a substitute for hardware validation.
