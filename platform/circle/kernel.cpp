@@ -1,6 +1,7 @@
 #include "kernel.h"
 
 #include <circle/devicenameservice.h>
+#include <circle/machineinfo.h>
 #include <circle/timer.h>
 #include <cmath>
 #include <cstdio>
@@ -18,6 +19,11 @@ CKernel::CKernel()
   m_DINDestination{&m_TxQueue, 0},
   m_Bridge(minirefacedx::platform::minidexed::enqueueRefaceDxSysEx,
            "/reface/voice"),
+  m_Config(),
+  m_pLCDI2C(0),
+  m_pLCDSPI(0),
+  m_pLCD(0),
+  m_pST7789Display(0),
   m_PanelDisplay(),
   m_Panel(m_Bridge.runtime(), m_PanelDisplay),
   m_pPanelInput(0),
@@ -63,6 +69,14 @@ CStdlibApp::TShutdownMode CKernel::Run()
         return ShutdownHalt;
     }
 
+    if (!m_Config.load())
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "minirefacedx.ini not found/readable; using built-in defaults");
+    const bool displayReady = initializePanelDisplay();
+    mLogger.Write(GetKernelName(), displayReady ? LogNotice : LogWarning,
+                  "Panel display: %s",
+                  displayReady ? "initialized" : "console fallback");
+
     if (!m_Bridge.initialize())
     {
         mLogger.Write(GetKernelName(), LogPanic,
@@ -77,11 +91,14 @@ CStdlibApp::TShutdownMode CKernel::Run()
     m_Panel.draw();
     m_pPanelInput = new minirefacedx::platform::circle::RefaceDxCircleGPIOInput(
         m_Panel,
-        MINIREFACEDX_PANEL_PREV_PIN, MINIREFACEDX_PANEL_NEXT_PIN,
-        MINIREFACEDX_PANEL_BACK_PIN, MINIREFACEDX_PANEL_SELECT_PIN,
-        MINIREFACEDX_PANEL_HOME_PIN, MINIREFACEDX_PANEL_PROGRAM_PREV_PIN,
-        MINIREFACEDX_PANEL_PROGRAM_NEXT_PIN, MINIREFACEDX_PANEL_ENCODER_CLK_PIN,
-        MINIREFACEDX_PANEL_ENCODER_DT_PIN, MINIREFACEDX_PANEL_ENCODER_SW_PIN);
+        m_Config.panelPrevPin, m_Config.panelNextPin,
+        m_Config.panelBackPin, m_Config.panelSelectPin,
+        m_Config.panelHomePin, m_Config.panelProgramPrevPin,
+        m_Config.panelProgramNextPin,
+        m_Config.encoderEnabled ? m_Config.panelEncoderClockPin : 0,
+        m_Config.encoderEnabled ? m_Config.panelEncoderDataPin : 0,
+        m_Config.encoderEnabled ? m_Config.panelEncoderSwitchPin : 0,
+        m_Config.longPressTimeoutMs);
     if (!m_pPanelInput->initialize())
     {
         delete m_pPanelInput;
@@ -91,11 +108,11 @@ CStdlibApp::TShutdownMode CKernel::Run()
         return ShutdownHalt;
     }
     mLogger.Write(GetKernelName(), LogNotice,
-                  "Reface DX panel active (stdio display; GPIO pins configurable)");
+                  "Reface DX panel active (HD44780 I2C/console fallback; GPIO pins configurable)");
 
     m_DINDestination.device = &m_DINSerial;
     m_bDINReady = m_DINSerial.Initialize(
-        31250, 8, 1, CSerialDevice::ParityNone);
+        m_Config.midiBaudRate, 8, 1, CSerialDevice::ParityNone);
     if (m_bDINReady)
         mLogger.Write(GetKernelName(), LogNotice,
                       "DIN MIDI UART active at 31250 baud");
@@ -155,7 +172,130 @@ CStdlibApp::TShutdownMode CKernel::Run()
     m_Sound.Cancel();
     delete m_pPanelInput;
     m_pPanelInput = 0;
+    releasePanelDisplay();
     return ShutdownHalt;
+}
+
+
+bool CKernel::initializePanelDisplay()
+{
+    using minirefacedx::platform::circle::DisplayType;
+    unsigned columns = m_Config.lcdColumns;
+    unsigned rows = m_Config.lcdRows;
+    bool initialized = false;
+
+    if (m_Config.display == DisplayType::Console)
+    {
+        m_PanelDisplay.setDevice(0);
+        m_PanelDisplay.setReady(false);
+        return true;
+    }
+
+    if (m_Config.display == DisplayType::HD44780)
+    {
+        if (m_Config.lcdI2cAddress != 0)
+        {
+            m_pLCDI2C = new CI2CMaster(
+                CMachineInfo::Get()->GetDevice(DeviceI2CMaster), FALSE, 0);
+            if (m_pLCDI2C != 0 && m_pLCDI2C->Initialize())
+            {
+                // Circle's HD44780 driver does not report PCF8574 NACKs.
+                const uint8_t probe = 0x08;
+                if (m_pLCDI2C->Write(
+                        static_cast<u8>(m_Config.lcdI2cAddress),
+                        &probe, 1) == 1)
+                    m_pLCD = new CHD44780Device(
+                        m_pLCDI2C, static_cast<u8>(m_Config.lcdI2cAddress),
+                        columns, rows);
+            }
+        }
+        else
+        {
+            m_pLCD = new CHD44780Device(
+                columns, rows, m_Config.lcdPinData4,
+                m_Config.lcdPinData5, m_Config.lcdPinData6,
+                m_Config.lcdPinData7, m_Config.lcdPinEnable,
+                m_Config.lcdPinRegisterSelect,
+                m_Config.lcdPinReadWrite);
+        }
+        if (m_pLCD != 0)
+            initialized = static_cast<CHD44780Device*>(m_pLCD)->Initialize() != FALSE;
+    }
+    else if (m_Config.display == DisplayType::SSD1306)
+    {
+        m_pLCDI2C = new CI2CMaster(
+            CMachineInfo::Get()->GetDevice(DeviceI2CMaster), FALSE, 0);
+        if (m_pLCDI2C != 0 && m_pLCDI2C->Initialize())
+            m_pLCD = new CSSD1306Device(
+                m_Config.ssd1306Width, m_Config.ssd1306Height,
+                m_pLCDI2C, static_cast<u8>(m_Config.ssd1306Address),
+                m_Config.ssd1306Rotate, m_Config.ssd1306Mirror);
+        if (m_pLCD != 0)
+            initialized = static_cast<CSSD1306Device*>(m_pLCD)->Initialize() != FALSE;
+    }
+    else if (m_Config.display == DisplayType::ST7789)
+    {
+        const unsigned charWidth = m_Config.st7789SmallFont ? 8u : 16u;
+        const unsigned charHeight = m_Config.st7789SmallFont ? 16u : 32u;
+        const bool quarterTurn = m_Config.st7789Rotation == 90 ||
+                                 m_Config.st7789Rotation == 270;
+        const unsigned effectiveWidth = quarterTurn
+            ? m_Config.st7789Height : m_Config.st7789Width;
+        const unsigned effectiveHeight = quarterTurn
+            ? m_Config.st7789Width : m_Config.st7789Height;
+        const unsigned maxColumns = effectiveWidth / charWidth;
+        const unsigned maxRows = effectiveHeight / charHeight;
+        if (maxColumns != 0 && columns > maxColumns) columns = maxColumns;
+        if (maxRows != 0 && rows > maxRows) rows = maxRows;
+
+        m_pLCDSPI = new CSPIMaster(
+            m_Config.spiClockKHz * 1000u,
+            (m_Config.spiMode >> 1) & 1u, m_Config.spiMode & 1u,
+            m_Config.spiBus);
+        if (m_pLCDSPI != 0 && m_pLCDSPI->Initialize())
+        {
+            const unsigned resetPin = m_Config.st7789Reset == 0
+                ? CST7789Display::None : m_Config.st7789Reset;
+            const unsigned backlightPin = m_Config.st7789Backlight == 0
+                ? CST7789Display::None : m_Config.st7789Backlight;
+            m_pST7789Display = new CST7789Display(
+                m_pLCDSPI, m_Config.st7789Data, resetPin, backlightPin,
+                m_Config.st7789Width, m_Config.st7789Height,
+                (m_Config.spiMode >> 1) & 1u, m_Config.spiMode & 1u,
+                m_Config.spiClockKHz * 1000u, m_Config.st7789Select);
+            if (m_pST7789Display != 0)
+            {
+                m_pST7789Display->SetRotation(m_Config.st7789Rotation);
+                if (m_pST7789Display->Initialize())
+                {
+                    m_pLCD = new CST7789Device(
+                        m_pLCDSPI, m_pST7789Display, columns, rows,
+                        Font8x16, !m_Config.st7789SmallFont,
+                        !m_Config.st7789SmallFont);
+                    if (m_pLCD != 0)
+                        initialized = static_cast<CST7789Device*>(m_pLCD)->Initialize() != FALSE;
+                }
+            }
+        }
+    }
+
+    m_PanelDisplay.setDevice(m_pLCD);
+    m_PanelDisplay.setReady(initialized);
+    return initialized;
+}
+
+void CKernel::releasePanelDisplay()
+{
+    m_PanelDisplay.setReady(false);
+    m_PanelDisplay.setDevice(0);
+    delete m_pLCD;
+    m_pLCD = 0;
+    delete m_pST7789Display;
+    m_pST7789Display = 0;
+    delete m_pLCDSPI;
+    m_pLCDSPI = 0;
+    delete m_pLCDI2C;
+    m_pLCDI2C = 0;
 }
 
 void CKernel::connectMIDIDevices()

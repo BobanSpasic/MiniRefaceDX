@@ -23,11 +23,13 @@ public:
                             unsigned backPin, unsigned selectPin,
                             unsigned homePin, unsigned programPreviousPin,
                             unsigned programNextPin, unsigned encoderClockPin,
-                            unsigned encoderDataPin, unsigned encoderSwitchPin)
+                            unsigned encoderDataPin, unsigned encoderSwitchPin,
+                            unsigned longPressTimeoutMs = 800)
         : panel_(panel), encoderClock_(0), encoderData_(0), encoderSwitch_(0),
           encoderState_(0), encoderSteps_(0), switchPressed_(false),
           switchLongSent_(false), switchDownAt_(0), switchStable_(1),
-          switchCandidate_(1), switchCandidateSince_(0) {
+          switchCandidate_(1), switchCandidateSince_(0),
+          longPressTimeoutUs_(longPressTimeoutMs * 1000u) {
         const unsigned pins[7] = {previousPin, nextPin, backPin, selectPin,
             homePin, programPreviousPin, programNextPin};
         const ui::RefaceDxPanelEvent events[7] = {
@@ -123,7 +125,7 @@ public:
             }
 
             if (switchPressed_ && !switchLongSent_ &&
-                static_cast<uint32_t>(nowUs - switchDownAt_) >= 800000u) {
+                static_cast<uint32_t>(nowUs - switchDownAt_) >= longPressTimeoutUs_) {
                 switchLongSent_ = true;
                 panel_.handle(ui::RefaceDxPanelEvent::Save);
             }
@@ -152,6 +154,7 @@ private:
     unsigned switchStable_;
     unsigned switchCandidate_;
     uint32_t switchCandidateSince_;
+    uint32_t longPressTimeoutUs_;
 };
 
 } // namespace circle

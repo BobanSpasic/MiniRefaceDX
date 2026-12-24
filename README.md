@@ -61,3 +61,17 @@ cd build && ctest --output-on-failure
 ```
 
 The host build is not a Circle firmware build.
+
+
+### Display and hardware configuration
+
+The Circle Pi 4 application reads `minirefacedx.ini` from the SD-card root using MiniDexed's simple `key=value` format. Copy the repository's example file to the SD card and select one display:
+
+- `Display=HD44780` — GPIO 4-bit wiring or a PCF8574 I²C backpack (default address `0x27`).
+- `Display=SSD1306` — 128×32 or 128×64 I²C OLED (usually address `0x3C`).
+- `Display=ST7789` — SPI colour display, configurable size, rotation and text size.
+- `Display=Console` — serial/stdio fallback.
+
+Edit `minirefacedx.ini` on the SD card; no rebuild is needed for display, SPI, GPIO button, encoder or DIN MIDI baud-rate changes. The file contains documented MiniDexed-compatible keys such as `LCDI2CAddress`, `SSD1306LCDHeight`, `SPIBus`, `ST7789Rotation`, `ButtonPinSelect` and `EncoderPinClock`, `EncoderPinData`, `EncoderPinSwitch` and `LongPressTimeout`.
+
+See [the hardware integration guide](docs/MINIDEXED_INTEGRATION.md#display-drivers-and-configuration) for wiring, supported settings and electrical precautions.

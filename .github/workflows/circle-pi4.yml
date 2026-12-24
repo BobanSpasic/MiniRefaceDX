@@ -1,6 +1,18 @@
 name: Circle Pi 4 firmware
 
 on:
+  push:
+    paths:
+      - ".gitmodules"
+      - "circle-stdlib"
+      - "platform/circle/**"
+      - "src/engine/**"
+      - "src/midi/**"
+      - "src/platform/minidexed/**"
+      - "src/ui/**"
+      - "scripts/init-circle-submodules.sh"
+      - "scripts/build-circle-pi4.sh"
+      - ".github/workflows/circle-pi4.yml"
   pull_request:
     paths:
       - ".gitmodules"
@@ -57,4 +69,5 @@ jobs:
           path: |
             platform/circle/*.img
             platform/circle/*.elf
+            minirefacedx.ini
           if-no-files-found: warn
