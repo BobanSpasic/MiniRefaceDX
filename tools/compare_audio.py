@@ -88,9 +88,9 @@ def channel_metrics(reference, candidate):
     correlation_denominator = math.sqrt(variance_ref * variance_cand)
     correlation = (covariance / correlation_denominator
                    if correlation_denominator > 0.0 else None)
+    snr_infinite = rmse == 0.0 and rms_ref > 0.0
     snr = (20.0 * math.log10(rms_ref / rmse)
-           if rmse > 0.0 and rms_ref > 0.0
-           else (float("inf") if rmse == 0.0 and rms_ref > 0.0 else None))
+           if rmse > 0.0 and rms_ref > 0.0 else None)
 
     return {
         "samples": count,
@@ -107,6 +107,7 @@ def channel_metrics(reference, candidate):
         "rmse": rmse,
         "mae": absolute_error / count,
         "snr_db": snr,
+        "snr_is_infinite": snr_infinite,
         "correlation": correlation,
         "reference_clipped_fraction": clipped_ref / count,
         "candidate_clipped_fraction": clipped_cand / count,
@@ -181,7 +182,8 @@ def main():
             print("Channel {}: RMSE={:.6f}  SNR={} dB  corr={}  level delta={} dB  DC(ref/cand)={:.5f}/{:.5f}".format(
                 index + 1,
                 metrics["rmse"],
-                "n/a" if metrics["snr_db"] is None else "{:.2f}".format(metrics["snr_db"]),
+                "infinite" if metrics["snr_is_infinite"] else
+                    ("n/a" if metrics["snr_db"] is None else "{:.2f}".format(metrics["snr_db"])),
                 "n/a" if metrics["correlation"] is None else "{:.6f}".format(metrics["correlation"]),
                 "n/a" if metrics["rms_level_difference_db"] is None else "{:.2f}".format(metrics["rms_level_difference_db"]),
                 metrics["reference_dc"], metrics["candidate_dc"]))
