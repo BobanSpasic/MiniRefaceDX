@@ -76,3 +76,6 @@ minirefacedx_test(rdx_amp_modulation_clamp_test
 
 minirefacedx_test(rdx_block_equivalence_test
     tests/rdx_block_equivalence_test.cpp rdx_block_equivalence)
+
+minirefacedx_test(rdx_effects_regression_test
+    tests/rdx_effects_regression_test.cpp rdx_effects_regression)
