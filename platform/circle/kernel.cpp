@@ -26,7 +26,12 @@ CKernel::CKernel()
   m_bSysExActive(false),
   m_bDINReady(false),
   m_LastInputDrops(0),
-  m_LastOutputDrops(0)
+  m_LastOutputDrops(0),
+  m_LastAudioDiagTicks(0),
+  m_MaxRenderTimeUs(0),
+  m_RenderBudgetMisses(0),
+  m_QueueLowEvents(0),
+  m_MinQueuedFrames(0xFFFFFFFFu)
 {
 }
 
@@ -72,6 +77,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
         return ShutdownHalt;
     }
 
+    m_LastAudioDiagTicks = CTimer::GetClockTicks64();
     mLogger.Write(GetKernelName(), LogNotice,
                   "PWM audio active; connect a class-compliant USB MIDI device");
 
@@ -86,6 +92,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
         m_Bridge.processPendingMidi(nowMs);
         drainSysExOutput();
         fillAudioQueue();
+        reportAudioTiming();
 
         const uint32_t inputDrops = m_Bridge.droppedPackets();
         const uint32_t outputDrops = m_TxQueue.droppedMessages();
@@ -220,8 +227,16 @@ void CKernel::fillAudioQueue()
 
     while (m_Sound.GetQueueFramesAvail() + DMA_BUFFER_LEN <= queueSize)
     {
+        const unsigned renderStart = CTimer::GetClockTicks();
         const minirefacedx::rdx::EngineStatus status =
             m_Bridge.renderStereo(m_AudioFloat, DMA_BUFFER_LEN);
+        const unsigned renderTimeUs = CTimer::GetClockTicks() - renderStart;
+        const unsigned renderBudgetUs =
+            (DMA_BUFFER_LEN * 1000000u + SAMPLE_RATE - 1u) / SAMPLE_RATE;
+        if (renderTimeUs > m_MaxRenderTimeUs)
+            m_MaxRenderTimeUs = renderTimeUs;
+        if (renderTimeUs > renderBudgetUs)
+            ++m_RenderBudgetMisses;
         if (status != minirefacedx::rdx::EngineStatus::Ok)
             return;
 
@@ -238,7 +253,40 @@ void CKernel::fillAudioQueue()
             m_AudioPCM, sizeof(m_AudioPCM));
         if (written != static_cast<int>(sizeof(m_AudioPCM)))
             return;
+
+        if (m_Sound.IsActive())
+        {
+            const unsigned queuedFrames =
+                queueSize - m_Sound.GetQueueFramesAvail();
+            if (queuedFrames < m_MinQueuedFrames)
+                m_MinQueuedFrames = queuedFrames;
+            if (queuedFrames < DMA_BUFFER_LEN)
+                ++m_QueueLowEvents;
+        }
     }
+}
+
+void CKernel::reportAudioTiming()
+{
+    const uint64_t now = CTimer::GetClockTicks64();
+    if (now - m_LastAudioDiagTicks < 5000000u)
+        return;
+
+    const unsigned renderBudgetUs =
+        (DMA_BUFFER_LEN * 1000000u + SAMPLE_RATE - 1u) / SAMPLE_RATE;
+    const unsigned minQueued = m_MinQueuedFrames == 0xFFFFFFFFu
+        ? 0u : m_MinQueuedFrames;
+    mLogger.Write(GetKernelName(), LogNotice,
+                  "Audio timing: max render=%u us budget=%u us, "
+                  "over-budget=%u, low-queue=%u, min-queued=%u frames",
+                  m_MaxRenderTimeUs, renderBudgetUs, m_RenderBudgetMisses,
+                  m_QueueLowEvents, minQueued);
+
+    m_LastAudioDiagTicks = now;
+    m_MaxRenderTimeUs = 0;
+    m_RenderBudgetMisses = 0;
+    m_QueueLowEvents = 0;
+    m_MinQueuedFrames = 0xFFFFFFFFu;
 }
 
 void CKernel::pollDINMidiInput(uint32_t nowMs)
