@@ -32,6 +32,9 @@ struct RDX_Controls {
     float tuningSemitones = 0.0f;
     int modWheel = 0; float modWheelFactor = 0.0f;
     bool sustain = false; bool portamento = false; float portaTimeS = 0.06f;
+    // Derived once per patch/parameter update; consumed by operator note-on.
+    float freqCoef[4] = {1.0f,1.0f,1.0f,1.0f};
+    float detuneCoef[4] = {1.0f,1.0f,1.0f,1.0f};
     uint32_t bankMSB = 0, bankLSB = 0, program = 0;
     uint32_t wantBankMSB = 0, wantBankLSB = 0, wantProgram = 0;
     struct ParamPair { uint8_t msb = 0x7F, lsb = 0x7F; };
