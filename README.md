@@ -15,14 +15,16 @@ The goal is a close, playable Yamaha Reface DX reproduction with native Reface D
 - Four banks × eight programs saved as versioned CRC-protected .rdxv files; system settings persist in a separate .rdxs file.
 - Portable RefaceDxRuntime, mono/stereo audio adapter, bounded Circle MIDI callback bridge, deferred SysEx transmit queue and front-panel editor/menu model.
 - Engine state lock serializes control/patch changes against audio rendering; MIDI callbacks enqueue rather than mutating the synth.
+- FM1-RDX DSP work includes derived operator frequency/detune coefficients, amplitude-modulation clamping, attack-aware voice allocation and a bounded 32-sample operator-block renderer with bit-exact sample-path tests.
+- `tools/compare_audio.py` compares physical Reface DX and emulator PCM WAV captures without automatic normalization or alignment.
 
 ## Current integration boundary
 
-The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. The MiniDexed platform directory provides audio-buffer, MIDI callback, SysEx output and SD/newlib storage adapters, but this repository does not yet contain the final Circle application glue, actual MiniDexed screen/button wiring or a Circle firmware target.
+The portable runtime and host tests are in place. RefaceDxEngine still wraps the imported engine's global RDX_State and is therefore single-instance. The standalone Circle application, PWM audio and USB/DIN MIDI integration are being developed separately in [draft PR #2](https://github.com/BobanSpasic/MiniRefaceDX/pull/2); original MiniDexed screen/button wiring and physical Pi 4/Reface DX validation remain outstanding.
 
 ## Validation status
 
-GitHub Actions run [51458358714](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51458358714) built and passed all 22 registered host tests. This includes protocol, system and voice persistence, MIDI routing, explicit SysEx transmission, editor model, all twelve algorithm render paths, effects, fragmented MIDI input, callback queue overflow and SysEx transmit queue tests. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
+GitHub Actions run [51543959418](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543959418) passed all 31 registered CTest tests plus the Python WAV-comparison utility tests. Coverage includes all twelve algorithm paths, sample-identical block rendering, effects parameter boundaries, MIDI/SysEx routing, persistence, editor model, voice stealing and modulation regression. Host tests do not establish Yamaha sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
 
 ## Target platform and compatibility goals
 
