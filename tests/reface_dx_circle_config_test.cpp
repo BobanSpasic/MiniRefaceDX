@@ -32,7 +32,9 @@ int main()
         "ButtonPinBack=5\n"
         "EncoderEnabled=1\n"
         "EncoderPinClock=17\n"
-        "EncoderPinData=18\n");
+        "EncoderPinData=18\n"
+        "EncoderPinSwitch=19\n"
+        "LongPressTimeout=1200\n");
     RefaceDxCircleConfig oled;
     assert(oled.load("reface_dx_circle_test.ini"));
     assert(oled.display == DisplayType::SSD1306);
@@ -42,6 +44,7 @@ int main()
     assert(oled.panelBackPin == 5);
     assert(oled.encoderEnabled);
     assert(oled.panelEncoderClockPin == 17 && oled.panelEncoderDataPin == 18);
+    assert(oled.panelEncoderSwitchPin == 19 && oled.longPressTimeoutMs == 1200);
 
     writeConfig(
         "Display=ST7789\n"
