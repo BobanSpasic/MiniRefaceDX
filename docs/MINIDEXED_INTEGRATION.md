@@ -65,3 +65,33 @@ a patch to CMiniDexed's original display/menu application.
 The Pi 4 Circle cross-build now succeeds and uploads the ELF/kernel-image
 artifact. No Pi 4 hardware boot, timing measurement or physical Reface DX
 interoperability test has yet been recorded.
+
+
+### Standalone Circle panel wiring
+
+The Circle kernel now owns a `RefaceDxPanel` backed by the runtime and polls
+`RefaceDxCircleGPIOInput` from the main application loop. The GPIO scanner
+uses active-low pull-up inputs, 20 ms button debounce, quadrature encoder
+decoding, a short encoder press for Select, and an 800 ms hold for Save. It
+does not run panel/editor work in an interrupt handler.
+
+The default pin assignments are all disabled (GPIO 0 is reserved as the
+"not configured" sentinel). Set the following Make variables when building
+`platform/circle` for a wired panel:
+
+- `PANEL_PREV_PIN`, `PANEL_NEXT_PIN`, `PANEL_BACK_PIN`, `PANEL_SELECT_PIN`,
+  `PANEL_HOME_PIN`
+- `PANEL_PROGRAM_PREV_PIN`, `PANEL_PROGRAM_NEXT_PIN`
+- `PANEL_ENCODER_CLK_PIN`, `PANEL_ENCODER_DT_PIN`, `PANEL_ENCODER_SW_PIN`
+
+For example, pass `PANEL_PREV_PIN=...` etc. to `make`; pin numbers are
+Broadcom GPIO numbers. Configure only pins that are actually wired, and do
+not assign the same GPIO to multiple functions. All button inputs are
+active-low with internal pull-ups.
+
+The standalone app currently renders the two-line panel to its stdio console
+using ANSI cursor positioning. This makes the controller usable and
+diagnosable before a physical LCD is configured. The existing
+`RefaceDxCircleDisplayAdapter` can target a Circle character device, but
+board-specific HD44780/SSD1306/ST7789 initialization is still a separate
+hardware setup task; no physical LCD support is claimed yet.
