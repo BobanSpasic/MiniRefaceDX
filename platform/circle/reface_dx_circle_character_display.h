@@ -16,21 +16,23 @@ namespace circle {
 
 class RefaceDxCircleCharacterDisplay : public ui::RefaceDxPanelDisplay {
 public:
-    explicit RefaceDxCircleCharacterDisplay(CCharDevice& device)
-        : device_(device), ready_(false), consoleFallback_() {}
+    RefaceDxCircleCharacterDisplay()
+        : device_(0), ready_(false), consoleFallback_() {}
+
+    void setDevice(CCharDevice* device) { device_ = device; }
 
     void setReady(bool ready) {
         ready_ = ready;
         if (ready_) {
             static const char setup[] = "\033d+\033[?25l";
-            (void) device_.Write(setup, sizeof(setup) - 1);
+            (void) device_->Write(setup, sizeof(setup) - 1);
         }
     }
 
     void writeLine(unsigned row, const char* text) override {
         if (row > 1 || text == 0)
             return;
-        if (!ready_) {
+        if (!ready_ || device_ == 0) {
             consoleFallback_.writeLine(row, text);
             return;
         }
@@ -43,17 +45,17 @@ public:
 
         size_t used = static_cast<size_t>(prefix);
         size_t count = std::strlen(text);
-        if (count > device_.GetColumns())
+        if (count > device_->GetColumns())
             count = device_.GetColumns();
         std::memcpy(buffer + used, text, count);
         used += count;
         while (count++ < device_.GetColumns() && used < sizeof(buffer))
             buffer[used++] = ' ';
-        (void) device_.Write(buffer, used);
+        (void) device_->Write(buffer, used);
     }
 
 private:
-    CCharDevice& device_;
+    CCharDevice* device_;
     bool ready_;
     RefaceDxCircleConsoleDisplay consoleFallback_;
 };
