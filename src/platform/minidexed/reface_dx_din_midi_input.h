@@ -14,11 +14,13 @@ template <class Bridge>
 class RefaceDxDinMidiInput {
 public:
     static const size_t kSysExChunkBytes = 128;
+    static const size_t kSysExMaxBytes = 4096;
 
     RefaceDxDinMidiInput(Bridge& bridge, void* destination)
         : bridge_(bridge), destination_(destination), runningStatus_(0),
           currentStatus_(0), expectedData_(0), dataCount_(0),
-          sysexActive_(false), sysexLength_(0), droppedEvents_(0) {}
+          sysexActive_(false), sysexOverflow_(false), sysexLength_(0),
+          droppedEvents_(0) {}
 
     bool feedByte(uint8_t byte, uint32_t nowMs) {
         // MIDI real-time bytes may occur between any two bytes, including
@@ -28,24 +30,36 @@ public:
 
         if (sysexActive_) {
             if (byte == 0xF7) {
-                if (sysexLength_ == kSysExChunkBytes)
-                    flushSysEx(nowMs);
-                sysex_[sysexLength_++] = byte;
                 sysexActive_ = false;
+                if (sysexOverflow_) {
+                    sysexOverflow_ = false;
+                    sysexLength_ = 0;
+                    ++droppedEvents_;
+                    return false;
+                }
+                if (sysexLength_ == kSysExMaxBytes) {
+                    sysexLength_ = 0;
+                    ++droppedEvents_;
+                    return false;
+                }
+                sysex_[sysexLength_++] = byte;
                 return flushSysEx(nowMs);
             }
             if (byte < 0x80) {
-                if (sysexLength_ == kSysExChunkBytes)
-                    flushSysEx(nowMs);
+                if (sysexOverflow_)
+                    return true;
+                if (sysexLength_ == kSysExMaxBytes) {
+                    sysexOverflow_ = true;
+                    return true;
+                }
                 sysex_[sysexLength_++] = byte;
-                if (sysexLength_ == kSysExChunkBytes)
-                    return flushSysEx(nowMs);
                 return true;
             }
 
             // Any non-real-time status other than F7 aborts a malformed
             // SysEx stream and is then interpreted as a fresh status byte.
             sysexActive_ = false;
+            sysexOverflow_ = false;
             sysexLength_ = 0;
         }
 
@@ -54,6 +68,7 @@ public:
             currentStatus_ = 0;
             dataCount_ = 0;
             sysexActive_ = true;
+            sysexOverflow_ = false;
             sysex_[0] = byte;
             sysexLength_ = 1;
             return true;
@@ -112,8 +127,18 @@ private:
     bool flushSysEx(uint32_t nowMs) {
         if (sysexLength_ == 0)
             return true;
-        const bool accepted = record(bridge_.onMidiStreamBytes(
-            sysex_, sysexLength_, destination_, 0, nowMs));
+        bool accepted = true;
+        for (size_t offset = 0; offset < sysexLength_; ) {
+            const size_t remaining = sysexLength_ - offset;
+            const size_t chunk = remaining > kSysExChunkBytes
+                ? kSysExChunkBytes : remaining;
+            if (!record(bridge_.onMidiStreamBytes(
+                    sysex_ + offset, chunk, destination_, 0, nowMs))) {
+                accepted = false;
+                break;
+            }
+            offset += chunk;
+        }
         sysexLength_ = 0;
         return accepted;
     }
@@ -126,7 +151,8 @@ private:
     uint8_t dataCount_;
     uint8_t data_[2];
     bool sysexActive_;
-    uint8_t sysex_[kSysExChunkBytes];
+    bool sysexOverflow_;
+    uint8_t sysex_[kSysExMaxBytes];
     size_t sysexLength_;
     uint32_t droppedEvents_;
 };
