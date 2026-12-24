@@ -29,6 +29,9 @@ fi
     -o ARM_ALLOW_MULTI_CORE
 
 make -C circle-stdlib -j"$JOBS"
+# Circle's optional character-display addon is not part of makeall --nosample.
+# Build it explicitly for the HD44780 I2C backpack driver.
+make -C circle-stdlib/libs/circle/addon/display -j"$JOBS"
 make -C platform/circle -j"$JOBS"
 
 echo "Circle Pi 4 firmware built:"
