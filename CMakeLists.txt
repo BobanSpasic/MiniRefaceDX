@@ -62,3 +62,6 @@ minirefacedx_test(reface_dx_sysex_tx_queue_test
     tests/reface_dx_sysex_tx_queue_test.cpp reface_dx_sysex_tx_queue)
 minirefacedx_test(reface_dx_syx_file_test
     tests/reface_dx_syx_file_test.cpp reface_dx_syx_file)
+
+minirefacedx_test(reface_dx_din_midi_input_test
+    tests/reface_dx_din_midi_input_test.cpp reface_dx_din_midi_input)
