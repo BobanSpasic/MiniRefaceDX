@@ -69,4 +69,5 @@ jobs:
           path: |
             platform/circle/*.img
             platform/circle/*.elf
+            minirefacedx.ini
           if-no-files-found: warn
