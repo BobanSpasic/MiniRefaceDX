@@ -191,8 +191,26 @@ bool RefaceDxCircleConfig::load(const char* path)
     if (spiBus != 0 && spiBus != 3 && spiBus != 4 && spiBus != 5 && spiBus != 6)
         spiBus = 0;
     if (st7789Select > 1) st7789Select = 0;
+    if (st7789Data > 27) st7789Data = 22;
     if (st7789Reset > 27) st7789Reset = 0;
     if (st7789Backlight > 27) st7789Backlight = 0;
+    if (lcdPinEnable > 27) lcdPinEnable = 17;
+    if (lcdPinRegisterSelect > 27) lcdPinRegisterSelect = 4;
+    if (lcdPinReadWrite > 27) lcdPinReadWrite = 0;
+    if (lcdPinData4 > 27) lcdPinData4 = 22;
+    if (lcdPinData5 > 27) lcdPinData5 = 23;
+    if (lcdPinData6 > 27) lcdPinData6 = 24;
+    if (lcdPinData7 > 27) lcdPinData7 = 25;
+    if (panelPrevPin > 27) panelPrevPin = 0;
+    if (panelNextPin > 27) panelNextPin = 0;
+    if (panelBackPin > 27) panelBackPin = 0;
+    if (panelSelectPin > 27) panelSelectPin = 0;
+    if (panelHomePin > 27) panelHomePin = 0;
+    if (panelProgramPrevPin > 27) panelProgramPrevPin = 0;
+    if (panelProgramNextPin > 27) panelProgramNextPin = 0;
+    if (panelEncoderClockPin > 27) panelEncoderClockPin = 0;
+    if (panelEncoderDataPin > 27) panelEncoderDataPin = 0;
+    if (panelEncoderSwitchPin > 27) panelEncoderSwitchPin = 0;
     if (spiMode > 3) spiMode = 0;
     if (spiClockKHz < 100 || spiClockKHz > 50000) spiClockKHz = 15000;
     if (st7789Width < 80 || st7789Width > 480) st7789Width = 240;
