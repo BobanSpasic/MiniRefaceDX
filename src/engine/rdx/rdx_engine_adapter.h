@@ -229,6 +229,7 @@ private:
             return EngineStatus::InvalidVoiceData;
         voice_ = candidate;
         synth_.currentPatch() = patch;
+        synth_.derive();
         for (int i = 0; i < MAX_VOICES; ++i) synth_.updateCache();
         synth_.calcOutputGain();
         return EngineStatus::Ok;
