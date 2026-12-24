@@ -29,6 +29,7 @@ private:
 
     minirefacedx::platform::minidexed::RefaceDxSysExTxQueue m_TxQueue;
     minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination m_MIDIDestination;
+    minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination m_DINDestination;
     minirefacedx::platform::minidexed::RefaceDxCircleBridge m_Bridge;
     CPWMSoundBaseDevice m_Sound;
 #ifndef MINIREFACEDX_DIN_UART_DEVICE
