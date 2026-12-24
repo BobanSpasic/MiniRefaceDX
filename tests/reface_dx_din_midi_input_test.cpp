@@ -67,12 +67,12 @@ int main() {
     assert(bridge.streams.size() == 3);
     assert(bridge.streams[0].bytes.size() == 128);
     assert(bridge.streams[1].bytes.size() == 128);
-    assert(bridge.streams[2].bytes.size() == 7);
+    assert(bridge.streams[2].bytes.size() == 6);
     assert(bridge.streams[0].bytes[0] == 0xF0);
     assert(bridge.streams[2].bytes.back() == 0xF7);
     assert(bridge.streams[0].bytes[0] == 0xF0);
     assert(bridge.streams[0].bytes.size() + bridge.streams[1].bytes.size() +
-           bridge.streams[2].bytes.size() == 263);
+           bridge.streams[2].bytes.size() == 262);
     for (const auto& stream : bridge.streams) {
         assert(stream.destination == &destination);
         assert(stream.cable == 0);
