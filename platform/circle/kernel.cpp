@@ -16,11 +16,12 @@ CKernel::CKernel()
 : CStdlibAppStdio("MiniRefaceDX"),
   m_TxQueue(),
   m_MIDIDestination{&m_TxQueue, 0},
+  m_DINDestination{&m_TxQueue, 0},
   m_Bridge(minirefacedx::platform::minidexed::enqueueRefaceDxSysEx,
            "/reface/voice"),
   m_Sound(&mInterrupt, SAMPLE_RATE, kCircleSoundChunkWords),
   m_DINSerial(0, FALSE, MINIREFACEDX_DIN_UART_DEVICE),
-  m_DINMidiInput(m_Bridge, &m_DINSerial),
+  m_DINMidiInput(m_Bridge, &m_DINDestination),
   m_pMIDIDevice(0),
   m_bSysExActive(false),
   m_bDINReady(false),
@@ -44,6 +45,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
         return ShutdownHalt;
     }
 
+    m_DINDestination.device = &m_DINSerial;
     m_bDINReady = m_DINSerial.Initialize(
         31250, 8, 1, CSerialDevice::ParityNone);
     if (m_bDINReady)
