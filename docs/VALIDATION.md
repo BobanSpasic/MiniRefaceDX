@@ -32,6 +32,7 @@ A test passing on the host is not proof of Reface DX sound or hardware compatibi
 ## User interface
 
 - Verify the editor model's common, voice-name, operator, effects and system pages against actual MiniDexed display/button navigation.
+- Exercise RefaceDxPanel navigation, bounded value edits, program changes and voice/system save on host; then verify the same actions using the physical Circle display/buttons/encoder.
 - Confirm all parameter ranges, multi-byte fields and edit/save workflows on the device.
 
 ## Interoperability
@@ -43,6 +44,6 @@ See [DEVICE_TEST_PROCEDURE.md](DEVICE_TEST_PROCEDURE.md) for the required Raspbe
 
 ## Current evidence
 
-GitHub Actions run [51543666635](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543666635) passed all 25 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, callback bridge, transmit queue and DIN MIDI stream parsing.
+GitHub Actions run [51543666635](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543666635) passed all 25 registered host tests, including all twelve algorithm render paths, effects rendering, voice/system file persistence, MIDI routing, system/voice SysEx transmit/receive, editor model, callback bridge, transmit queue and DIN MIDI stream parsing. A new RefaceDxPanel host test is being built in run [51545154002](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51545154002); it exercises page navigation, value bounds, program selection and save operations. This controller is not yet connected to physical Circle display hardware.
 
 All host targets also passed with -fno-exceptions and -fno-rtti enabled. A standalone Circle application connects the runtime to PWM audio, USB MIDI, DIN UART MIDI at 31.25 kbit/s and queued SysEx output over the originating transport. A Pi 4 Circle cross-build succeeded and produced an ELF and kernel image after selecting C++17 and pinning Arm GNU Toolchain 13.2.rel1. GitHub Actions run [51543666454](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543666454) successfully cross-built the DIN-UART-enabled revision with render-deadline and queue low-water diagnostics and uploaded its ELF and kernel image. The Circle app now records five-second windows of render deadline misses and audio-queue low-water marks for later hardware measurement. The current diagnostics revision is undergoing another cross-build. No Pi 4 hardware boot or actual timing measurement, physical Reface DX test, Soundmondo test or audio-reference comparison has been completed. Do not describe this as a finished hardware product until those gates pass.
