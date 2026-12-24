@@ -96,7 +96,7 @@ inline void __attribute__((always_inline)) RAM_HOT(updateMods)() {
         phaseMod_[i] = phaseMod + pitchBend + portaOffsetSemitones;
         if (lfoAMD_[i] > 0) {
             ampMod_[i] = 1.0f + AM_DEPTH[lfoAMD_[i]] * (lfoValue_*2.0f - 1.0f) - modWheelLfo;
-            fclamp(ampMod_[i], 0.f, 1.f);
+            ampMod_[i] = fclamp(ampMod_[i], 0.f, 1.f);
         } else { ampMod_[i] = 1.0f; }
     }
 }
