@@ -28,7 +28,7 @@ The portable runtime and host tests are in place. RefaceDxEngine still wraps the
 
 ## Validation status
 
-GitHub Actions run [51540999918](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51540999918) built and passed all 25 registered host tests. This includes protocol, system and voice persistence, MIDI routing, explicit SysEx transmission, editor model, all twelve algorithm render paths, effects, fragmented MIDI input, callback queue overflow and SysEx transmit queue tests. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
+GitHub Actions run [51543666635](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543666635) built and passed all 25 registered host tests. Circle Pi 4 workflow run [51543666454](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543666454) cross-built the DIN-UART-enabled firmware with runtime audio deadline/queue diagnostics. This includes protocol, system and voice persistence, MIDI routing, explicit SysEx transmission, editor model, all twelve algorithm render paths, effects, fragmented MIDI input, callback queue overflow and SysEx transmit queue tests. Host tests do not establish sound equivalence, real-device SysEx interoperability or Raspberry Pi 4 real-time performance.
 
 ## Target platform and compatibility goals
 
