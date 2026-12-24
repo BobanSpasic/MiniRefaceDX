@@ -56,7 +56,7 @@ RefaceDxCircleConfig::RefaceDxCircleConfig()
   lcdEnabled(true), lcdColumns(16), lcdRows(2), lcdI2cAddress(0x27),
   lcdPinEnable(17), lcdPinRegisterSelect(4), lcdPinReadWrite(0),
   lcdPinData4(22), lcdPinData5(23), lcdPinData6(24), lcdPinData7(25),
-  ssd1306Address(0x3C), ssd1306Width(128), ssd1306Height(32),
+  ssd1306Address(0), ssd1306Width(128), ssd1306Height(32),
   ssd1306Rotate(false), ssd1306Mirror(false),
   spiBus(0), spiMode(0), spiClockKHz(15000),
   st7789Enabled(false), st7789Data(22), st7789Select(0),
@@ -168,11 +168,14 @@ bool RefaceDxCircleConfig::load(const char* path)
     {
         if (st7789Enabled)
             display = DisplayType::ST7789;
+        else if (ssd1306Address != 0)
+            display = DisplayType::SSD1306;
         else if (!lcdEnabled)
             display = DisplayType::Console;
-        else if (ssd1306Address != 0x3C || ssd1306Height == 64)
-            display = DisplayType::SSD1306;
     }
+
+    if (display == DisplayType::SSD1306 && ssd1306Address == 0)
+        ssd1306Address = 0x3C;
 
     // Reject unsafe or unsupported dimensions rather than passing them into
     // Circle drivers with fixed-size framebuffers.
