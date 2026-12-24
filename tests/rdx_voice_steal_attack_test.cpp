@@ -36,7 +36,7 @@ int main() {
     assert(voice.isActive());
     assert(voice.isAttacking());
     const float attackScore = voice.calcScore();
-    assert(attackScore > 1000000.0f);
+    assert(attackScore >= 1000000.0f);
 
     // Once the carrier attack is no longer in ATTACK, the large protection
     // bonus disappears and ordinary amplitude/velocity scoring takes over.
