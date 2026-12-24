@@ -14,9 +14,10 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
   ratio lookup and applied PEG/LFO/pitch modulation to oscillator frequency.
   The operator phase now wraps correctly for negative offsets and increments
   spanning more than one cycle.
-- **Frequency/detune coefficients:** the operator now consumes the frequency
-  and detune coefficients already derived when a patch is applied/edited,
-  removing repeated `powf` calculations from note-on setup.
+- **Frequency/detune coefficients:** ratio-mode, fixed-frequency and detune
+  coefficients are derived when a patch is applied, after SysEx parameter
+  edits and after frequency-control CC changes. Operators consume these cached
+  values at note-on rather than repeating `powf` calculations.
 - **Envelope lifecycle:** note-off always enters RELEASE, including mono and
   portamento modes. Disabled operators continue advancing their envelopes so
   muted operators cannot remain active indefinitely.
@@ -27,6 +28,19 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
 - **Voice allocation:** developing audible carrier attacks receive a temporary
   stealing penalty. Modulator-only operators and carriers with zero output
   level do not receive that protection.
+- **Amplitude modulation:** store the clamped LFO AMD result, preventing
+  negative or over-range carrier amplitudes when LFO and modulation-wheel
+  contributions exceed the valid range.
+- **Block renderer:** a fixed 32-sample operator-lane renderer processes
+  per-sample ratios, amplitude modulation, phase, feedback and envelopes.
+  Routing covers all twelve algorithms and retains the sample renderer as a
+  reference path.
+- **Effects stability sweep:** host tests exercise all eight effect types in
+  both slots at low/mid/high parameter boundaries and reject non-finite or
+  runaway output. This is not a sound-calibration result.
+- **Audio comparison tool:** `tools/compare_audio.py` compares external
+  hardware/emulator WAV captures using per-channel RMS, peak, DC, RMSE, SNR,
+  correlation and clipping metrics; no proprietary preset bank is bundled.
 - **Mono/portamento lifecycle:** the first note after voice initialization
   cannot glide from an uninitialized pitch, and zero-time portamento resolves
   immediately without division by zero.
@@ -38,11 +52,11 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
 
 - A dedicated DC-removal stage, post-effect level compensation and a
   stereo-linked output limiter had already been integrated in MiniRefaceDX.
-- Patch-derived frequency and detune coefficient arrays already existed in
-  the MiniRefaceDX runtime; this branch connects the operator to those caches.
-- The renderer already uses bounded chunks and an active-voice list. It will
-  be compared against FM1's block-renderer behavior before changing chunk size
-  or render order.
+- A dedicated DC-removal stage, post-effect level compensation and a
+  stereo-linked output limiter were integrated before this branch.
+- The portable runtime's existing bounded audio callback and active-voice
+  synchronization remain in place; the new 32-sample block renderer is inside
+  the FM engine and does not change MIDI or SysEx callback behavior.
 
 ## Remaining port work
 
@@ -60,13 +74,11 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
 4. Audit and port the remaining envelope curves/stage timing, PEG, LFO sample
    and hold behavior, mono note priority and portamento transitions against
    FM1's regression cases and Yamaha behavior.
-5. Compare FM1's block-oriented operator renderer with the existing bounded
-   MiniRefaceDX renderer. Preserve per-sample update order and compare output
-   sample-for-sample before adopting any block optimization.
-6. Measure actual Raspberry Pi 4 worst-case render time, complete audio
+5. Measure actual Raspberry Pi 4 worst-case render time, complete audio
    callback time, memory and deadline margin at 44.1 kHz with both effects
-   slots, all algorithms and overlapping notes. Host timings are not a
-   substitute.
+   slots, all algorithms and overlapping notes. The separate Circle platform
+   branch now logs per-block render deadlines and queue low-water marks; actual
+   hardware measurements are still required. Host timings are not a substitute.
 7. Only after those measurements, decide whether to introduce adaptive
    polyphony. Keep a conservative fixed limit until the Pi 4 budget model has
    repeatable worst-case evidence; never copy FM1's ESP-specific limits or
@@ -74,8 +86,5 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
 
 ## Validation status
 
-The new tests are registered in CMake/CTest. A passing GitHub Actions run for
-this branch has not yet been recorded. No Raspberry Pi 4 timing benchmark,
-physical Reface DX comparison, or Soundmondo interoperability test is claimed
-by this port. The existing Yamaha SysEx, voice/system persistence and
+GitHub Actions run [51543959418](https://github.com/BobanSpasic/MiniRefaceDX/actions/runs/51543959418) passed all 31 CTest tests and the Python WAV-comparison utility tests. The block renderer is bit-identical to the sample path across 12 algorithms, all three play modes, chunk lengths 0–32, note-off/retrigger and live operator edits; scratch-tail sentinels are checked. No Raspberry Pi 4 timing measurement, physical Reface DX audio comparison or Soundmondo interoperability test is claimed by this port. The existing Yamaha SysEx, voice/system persistence and
 MiniDexed adapter code remain outside the DSP changes.
