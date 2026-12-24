@@ -37,7 +37,7 @@ public:
             return;
         }
 
-        char buffer[24];
+        char buffer[CHAR_MAX_COLUMNS + 16];
         const int prefix = std::snprintf(
             buffer, sizeof(buffer), "\x1B[%u;1H", row + 1);
         if (prefix <= 0 || static_cast<size_t>(prefix) >= sizeof(buffer))
