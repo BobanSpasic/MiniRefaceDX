@@ -37,13 +37,15 @@ int main() {
     };
     for (size_t i=0; i<sizeof(channel); ++i)
         assert(input.feedByte(channel[i], 10+i));
-    assert(bridge.channels.size() == 3);
+    assert(bridge.channels.size() == 4);
     assert(bridge.channels[0].status == 0x90 &&
            bridge.channels[0].data1 == 60 && bridge.channels[0].data2 == 100);
     assert(bridge.channels[1].status == 0x90 &&
            bridge.channels[1].data1 == 61 && bridge.channels[1].data2 == 0);
     assert(bridge.channels[2].status == 0xC2 &&
            bridge.channels[2].data1 == 7 && bridge.channels[2].data2 == 0);
+    assert(bridge.channels[3].status == 0xC2 &&
+           bridge.channels[3].data1 == 8 && bridge.channels[3].data2 == 0);
 
     // Real-time bytes are dispatched immediately and do not cancel running
     // status or break a SysEx stream.
