@@ -1,7 +1,9 @@
 #include "../src/ui/reface_dx_panel.h"
+#include "../platform/circle/reface_dx_circle_display.h"
 
 #include <cassert>
 #include <cstring>
+#include <string>
 #include <cstdio>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -12,6 +14,15 @@ using namespace minirefacedx::ui;
 class PanelTestOutput : public reface_dx::SysExOutput {
 public:
     bool writeSysEx(const uint8_t*, size_t) { return true; }
+};
+
+class FakeCharDevice {
+public:
+    int Write(const void* data, size_t length) {
+        output.append(static_cast<const char*>(data), length);
+        return static_cast<int>(length);
+    }
+    std::string output;
 };
 
 class PanelTestDisplay : public RefaceDxPanelDisplay {
@@ -78,6 +89,14 @@ int main() {
     assert(panel.handle(RefaceDxPanelEvent::ProgramPrevious));
     assert(panel.editor().read(4, value, sizeof(value), length));
     assert(value[0] == 10);
+
+    // Circle display adapter emits MiniDexed-compatible ANSI row positioning.
+    FakeCharDevice characterDevice;
+    platform::circle::RefaceDxCircleDisplayAdapter<FakeCharDevice> lcd(characterDevice, 16);
+    lcd.writeLine(0, "VOICE COMMON P00");
+    lcd.writeLine(1, "Algorithm  11");
+    assert(characterDevice.output.find("\\x1B[1;1HVOICE COMMON P00") == 0);
+    assert(characterDevice.output.find("\\x1B[2;1HAlgorithm  11   ") != std::string::npos);
 
     std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv");
     std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv.tmp");
