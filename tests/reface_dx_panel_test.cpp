@@ -34,7 +34,7 @@ int main() {
     PanelTestDisplay display;
     RefaceDxPanel panel(runtime, display);
 
-    assert(std::strcmp(display.lines[0], "VOICE COMMON") == 0);
+    assert(std::strcmp(display.lines[0], "VOICE COMMON P00") == 0);
     assert(panel.editor().selectedIndex() == 0);
 
     assert(panel.handle(RefaceDxPanelEvent::Next));
