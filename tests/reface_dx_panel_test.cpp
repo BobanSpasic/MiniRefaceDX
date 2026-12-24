@@ -52,6 +52,18 @@ int main() {
     assert(panel.editor().selectedIndex() == 1);
     assert(panel.handle(RefaceDxPanelEvent::Back));
     assert(panel.editor().page() == RefaceDxMenuPage::System);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::Effects);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().effectSlot() == 1);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::Operator);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().operatorIndex() == 1);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().operatorIndex() == 2);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
     assert(panel.handle(RefaceDxPanelEvent::Home));
     assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
 
