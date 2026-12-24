@@ -13,6 +13,7 @@
 #include "RDX_PEG.h"
 #include "RDX_State.h"
 #include "RDX_LFO.h"
+#include "rdx_block.h"
 
 class  RDX_Voice {
 public:
@@ -140,10 +141,95 @@ inline void __attribute__((always_inline)) RAM_HOT(updateMods)() {
     inline void syncLFO() {
         lfo_.init(patch_.common.lfoSpeed, patch_.common.lfoDelay, (RDX_LFO::Waveform)patch_.common.lfoWave);
         algorithm_ = patch_.common.algorithm;
+        cacheRouting();
     }
 
     inline void __attribute__((always_inline)) RAM_HOT(updateLfo)() {
         lfo_.updateState(); lfoValue_ = lfo_.getValue(); lfoIncrement_ = lfo_.getIncrement();
+    }
+
+    // Generate the same per-sample modulation and operator state as step(),
+    // but keep each operator's output in a bounded scratch lane.
+    inline void renderChunk(RdxVoiceBlockScratch& scratch, uint32_t count,
+                            bool /*mono*/) {
+        if (count > RDX_RENDER_CHUNK)
+            count = RDX_RENDER_CHUNK;
+
+        for (uint32_t i = 0; i < count; ++i) {
+            updateMods();
+            for (int op = 0; op < 4; ++op) {
+                scratch.ratio[op][i] = semitonesToRatio(phaseMod_[op]);
+                scratch.amp[op][i] = ampMod_[op];
+            }
+        }
+
+        ops_[3].blockRun(scratch.wave[3], 0, scratch.ratio[3],
+                         scratch.amp[3], count);
+        ops_[2].blockRun(scratch.wave[2],
+                         route2_ ? scratch.wave[3] : 0,
+                         scratch.ratio[2], scratch.amp[2], count);
+
+        const float* input = 0;
+        if (route1_ == 12) {
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.input[i] = scratch.wave[3][i] + scratch.wave[2][i];
+            input = scratch.input;
+        } else if (route1_ == 4) {
+            input = scratch.wave[2];
+        } else if (route1_ == 8) {
+            input = scratch.wave[3];
+        }
+        ops_[1].blockRun(scratch.wave[1], input, scratch.ratio[1],
+                         scratch.amp[1], count);
+
+        input = 0;
+        switch (route0_) {
+        case 2: input = scratch.wave[1]; break;
+        case 4: input = scratch.wave[2]; break;
+        case 8: input = scratch.wave[3]; break;
+        case 6:
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.input[i] = scratch.wave[1][i] + scratch.wave[2][i];
+            input = scratch.input;
+            break;
+        case 10:
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.input[i] = scratch.wave[1][i] + scratch.wave[3][i];
+            input = scratch.input;
+            break;
+        case 14:
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.input[i] = (scratch.wave[1][i] + scratch.wave[2][i]) +
+                                   scratch.wave[3][i];
+            input = scratch.input;
+            break;
+        default: break;
+        }
+        ops_[0].blockRun(scratch.wave[0], input, scratch.ratio[0],
+                         scratch.amp[0], count);
+
+        // Preserve the original carrier addition order for every algorithm.
+        switch (carriers_) {
+        case 3:
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.wave[0][i] += scratch.wave[1][i];
+            break;
+        case 5:
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.wave[0][i] += scratch.wave[2][i];
+            break;
+        case 7:
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.wave[0][i] = (scratch.wave[0][i] + scratch.wave[1][i]) +
+                                     scratch.wave[2][i];
+            break;
+        case 15:
+            for (uint32_t i = 0; i < count; ++i)
+                scratch.wave[0][i] = ((scratch.wave[0][i] + scratch.wave[1][i]) +
+                                      scratch.wave[2][i]) + scratch.wave[3][i];
+            break;
+        default: break;
+        }
     }
 
     inline float calcScore() {
@@ -177,6 +263,7 @@ inline void __attribute__((always_inline)) RAM_HOT(updateMods)() {
     inline void cacheParams() {
         ctl_.portaTimeS = AM_DEPTH[patch_.common.portaTime] * 2.5f ;
         algorithm_          = patch_.common.algorithm;
+        cacheRouting();
         pmDepth_            = PM_DEPTH[patch_.common.lfoPMD];
         lfo_.setWaveform((RDX_LFO::Waveform)patch_.common.lfoWave);
         lfo_.setRate(patch_.common.lfoSpeed);
@@ -194,6 +281,21 @@ inline void __attribute__((always_inline)) RAM_HOT(updateMods)() {
     inline bool isSustained() const { return sustained_; }
 
 private:
+    inline void cacheRouting() {
+        // route2: operator 2 receives operator 3; route1/route0 encode
+        // modulator input sums; carriers is the final parallel-carrier mask.
+        static const uint8_t routes[12][4] = {
+            {1,4,2,1}, {0,12,2,1}, {0,4,10,1}, {1,8,6,1},
+            {0,0,14,1}, {1,4,0,3}, {1,4,4,3}, {1,0,2,5},
+            {1,8,8,7}, {1,8,0,7}, {1,0,0,7}, {0,0,0,15}
+        };
+        const uint8_t algorithm = algorithm_ < 12 ? algorithm_ : 0;
+        route2_ = routes[algorithm][0] != 0;
+        route1_ = routes[algorithm][1];
+        route0_ = routes[algorithm][2];
+        carriers_ = routes[algorithm][3];
+    }
+
     float portamentoStartNote_  = 0.f; float portamentoTargetNote_ = 0.f;
     float portamentoPos_        = 1.f; float portamentoInc_        = 0.f;
     float noteOnBaseNote_       = 0.f; float currentNoteSemitone_ = 0.0f;
@@ -212,6 +314,10 @@ private:
     int                 gate_ = false;
     bool                sustained_ = false;
     int                 algorithm_          = 0;
+    uint8_t             route2_ = 0;
+    uint8_t             route1_ = 0;
+    uint8_t             route0_ = 0;
+    uint8_t             carriers_ = 1;
     float               pmDepth_            = 0.f;
     int                 pegEnable_[4]       = {0};
     int                 lfoPMDEnable_[4]    = {0};
