@@ -95,8 +95,8 @@ int main() {
     platform::circle::RefaceDxCircleDisplayAdapter<FakeCharDevice> lcd(characterDevice, 16);
     lcd.writeLine(0, "VOICE COMMON P00");
     lcd.writeLine(1, "Algorithm  11");
-    assert(characterDevice.output.find("\\x1B[1;1HVOICE COMMON P00") == 0);
-    assert(characterDevice.output.find("\\x1B[2;1HAlgorithm  11   ") != std::string::npos);
+    assert(characterDevice.output.find("\x1B[1;1HVOICE COMMON P00") == 0);
+    assert(characterDevice.output.find("\x1B[2;1HAlgorithm  11   ") != std::string::npos);
 
     std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv");
     std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv.tmp");
