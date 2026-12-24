@@ -10,6 +10,7 @@
 
 #include "../../src/ui/reface_dx_panel.h"
 #include <display/hd44780device.h>
+#include "reface_dx_circle_console_display.h"
 #include <cstdio>
 #include <cstring>
 
@@ -20,11 +21,17 @@ namespace circle {
 class RefaceDxCircleHD44780Display : public ui::RefaceDxPanelDisplay {
 public:
     explicit RefaceDxCircleHD44780Display(CHD44780Device& device)
-        : device_(device) {}
+        : device_(device), lcdReady_(false), consoleFallback_() {}
+
+    void setLCDReady(bool ready) { lcdReady_ = ready; }
 
     void writeLine(unsigned row, const char* text) override {
         if (row > 1 || text == 0)
             return;
+        if (!lcdReady_) {
+            consoleFallback_.writeLine(row, text);
+            return;
+        }
 
         char buffer[24];
         const int prefix = std::snprintf(
@@ -46,6 +53,8 @@ public:
 
 private:
     CHD44780Device& device_;
+    bool lcdReady_;
+    RefaceDxCircleConsoleDisplay consoleFallback_;
 };
 
 } // namespace circle
