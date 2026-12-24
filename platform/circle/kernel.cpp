@@ -240,6 +240,16 @@ void CKernel::fillAudioQueue()
         if (status != minirefacedx::rdx::EngineStatus::Ok)
             return;
 
+        if (m_Sound.IsActive())
+        {
+            const unsigned queuedFrames =
+                queueSize - m_Sound.GetQueueFramesAvail();
+            if (queuedFrames < m_MinQueuedFrames)
+                m_MinQueuedFrames = queuedFrames;
+            if (queuedFrames < DMA_BUFFER_LEN)
+                ++m_QueueLowEvents;
+        }
+
         for (unsigned i = 0; i < 2 * DMA_BUFFER_LEN; ++i)
         {
             float sample = m_AudioFloat[i];
@@ -253,16 +263,6 @@ void CKernel::fillAudioQueue()
             m_AudioPCM, sizeof(m_AudioPCM));
         if (written != static_cast<int>(sizeof(m_AudioPCM)))
             return;
-
-        if (m_Sound.IsActive())
-        {
-            const unsigned queuedFrames =
-                queueSize - m_Sound.GetQueueFramesAvail();
-            if (queuedFrames < m_MinQueuedFrames)
-                m_MinQueuedFrames = queuedFrames;
-            if (queuedFrames < DMA_BUFFER_LEN)
-                ++m_QueueLowEvents;
-        }
     }
 }
 
