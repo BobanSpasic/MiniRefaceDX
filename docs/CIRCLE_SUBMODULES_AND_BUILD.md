@@ -80,10 +80,15 @@ DIN MIDI is available on the selected Circle UART at 31.25 kbit/s. The default
 UART device is 0 (GPIO14 RX / GPIO15 TX on Pi 4). Select another Pi 4 UART
 at build time with, for example, `DIN_UART_DEVICE=3 scripts/build-circle-pi4.sh`
 (GPIO4 RX / GPIO5 TX). If the selected pins are also used by a serial console,
-disable or move that console before connecting DIN MIDI. The app currently supports one USB MIDI
-device plus the DIN UART. Original MiniDexed display/button integration,
-successful cross-build/boot validation and physical Reface DX tests remain
-outstanding.
+disable or move that console before connecting DIN MIDI. The app currently
+supports one USB MIDI device plus the DIN UART.
+
+Every five seconds the application logs the maximum engine/effects render time
+for a 64-frame audio block, the calculated block deadline, over-budget block
+count, low-queue events and minimum queued frames. These are runtime diagnostics
+for Pi 4 testing, not measured results. The Circle cross-build has succeeded;
+original MiniDexed display/button integration, actual Pi 4 boot/timing
+measurements and physical Reface DX tests remain outstanding.
 
 ## Why these are the selected modules
 
