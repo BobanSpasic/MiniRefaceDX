@@ -40,7 +40,7 @@ int main() {
     mkdir(root, 0777);
     MidiRecorder recorder{};
     RefaceDxSysExTxQueue txQueue;
-    RefaceDxQueuedSysExDestination destination{&txQueue, &recorder};
+    RefaceDxQueuedSysExDestination destination{&txQueue, &recorder, 0};
     RefaceDxCircleBridge bridge(enqueueRefaceDxSysEx, root);
     assert(bridge.initialize());
 
