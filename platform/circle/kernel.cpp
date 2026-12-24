@@ -1,6 +1,7 @@
 #include "kernel.h"
 
 #include <circle/devicenameservice.h>
+#include <circle/machineinfo.h>
 #include <circle/timer.h>
 #include <cmath>
 #include <cstdio>
@@ -18,7 +19,11 @@ CKernel::CKernel()
   m_DINDestination{&m_TxQueue, 0},
   m_Bridge(minirefacedx::platform::minidexed::enqueueRefaceDxSysEx,
            "/reface/voice"),
-  m_PanelDisplay(),
+  m_LCDI2C(CMachineInfo::Get()->GetDevice(DeviceI2CMaster),
+           MINIREFACEDX_LCD_I2C_FAST_MODE, MINIREFACEDX_LCD_I2C_CONFIG),
+  m_LCD(&m_LCDI2C, MINIREFACEDX_LCD_I2C_ADDRESS,
+        MINIREFACEDX_LCD_COLUMNS, MINIREFACEDX_LCD_ROWS),
+  m_PanelDisplay(m_LCD),
   m_Panel(m_Bridge.runtime(), m_PanelDisplay),
   m_pPanelInput(0),
   m_Sound(&mInterrupt, SAMPLE_RATE, kCircleSoundChunkWords),
@@ -63,6 +68,18 @@ CStdlibApp::TShutdownMode CKernel::Run()
         return ShutdownHalt;
     }
 
+    bool lcdReady = m_LCDI2C.Initialize();
+    if (lcdReady)
+        lcdReady = m_LCD.Initialize();
+    m_PanelDisplay.setLCDReady(lcdReady);
+    if (lcdReady)
+        mLogger.Write(GetKernelName(), LogNotice,
+                      "HD44780 I2C LCD active at address 0x%02X",
+                      MINIREFACEDX_LCD_I2C_ADDRESS);
+    else
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "HD44780 I2C LCD unavailable; using console panel fallback");
+
     if (!m_Bridge.initialize())
     {
         mLogger.Write(GetKernelName(), LogPanic,
@@ -91,7 +108,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
         return ShutdownHalt;
     }
     mLogger.Write(GetKernelName(), LogNotice,
-                  "Reface DX panel active (stdio display; GPIO pins configurable)");
+                  "Reface DX panel active (HD44780 I2C/console fallback; GPIO pins configurable)");
 
     m_DINDestination.device = &m_DINSerial;
     m_bDINReady = m_DINSerial.Initialize(
