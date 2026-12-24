@@ -21,7 +21,7 @@ public:
     RefaceDxSysExTxQueue() : head_(0), tail_(0), dropped_(0) {}
 
     bool enqueue(void* device, unsigned cable,
-                 const uint8_t* bytes, size_t length) {
+                 const uint8_t* bytes, size_t length, uint32_t generation = 0) {
         if (device == 0 || bytes == 0 || length == 0 ||
             length > kMaxMessageBytes)
             return false;
@@ -38,6 +38,7 @@ public:
         }
         Packet& packet = packets_[head];
         packet.device = device;
+        packet.generation = generation;
         packet.cable = cable;
         packet.length = static_cast<uint16_t>(length);
         for (size_t i = 0; i < length; ++i) packet.bytes[i] = bytes[i];
@@ -48,6 +49,13 @@ public:
 
     bool dequeue(void*& device, unsigned& cable,
                  uint8_t* output, size_t capacity, size_t& length) {
+        uint32_t ignoredGeneration = 0;
+        return dequeue(device, cable, output, capacity, length, ignoredGeneration);
+    }
+
+    bool dequeue(void*& device, unsigned& cable,
+                 uint8_t* output, size_t capacity, size_t& length,
+                 uint32_t& generation) {
         length = 0;
         const uint32_t tail = tail_.load(std::memory_order_relaxed);
         if (tail == head_.load(std::memory_order_acquire) ||
@@ -56,6 +64,7 @@ public:
         const Packet& packet = packets_[tail];
         if (capacity < packet.length) return false;
         device = packet.device;
+        generation = packet.generation;
         cable = packet.cable;
         length = packet.length;
         for (size_t i = 0; i < length; ++i) output[i] = packet.bytes[i];
@@ -70,6 +79,7 @@ public:
 private:
     struct Packet {
         void* device;
+        uint32_t generation;
         unsigned cable;
         uint16_t length;
         uint8_t bytes[kMaxMessageBytes];
@@ -85,6 +95,7 @@ private:
 struct RefaceDxQueuedSysExDestination {
     RefaceDxSysExTxQueue* queue;
     void* device;
+    uint32_t generation;
 };
 
 inline bool enqueueRefaceDxSysEx(void* context, const uint8_t* bytes,
@@ -92,7 +103,8 @@ inline bool enqueueRefaceDxSysEx(void* context, const uint8_t* bytes,
     RefaceDxQueuedSysExDestination* destination =
         static_cast<RefaceDxQueuedSysExDestination*>(context);
     return destination != 0 && destination->queue != 0 &&
-           destination->queue->enqueue(destination->device, cable, bytes, length);
+           destination->queue->enqueue(destination->device, cable, bytes, length,
+                                    destination->generation);
 }
 
 } // namespace minidexed
