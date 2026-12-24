@@ -190,43 +190,43 @@ bool CKernel::initializePanelDisplay()
         return true;
     }
 
-    if (m_Config.display == DisplayType::HD44780 ||
-        m_Config.display == DisplayType::SSD1306)
+    if (m_Config.display == DisplayType::HD44780)
+    {
+        if (m_Config.lcdI2cAddress != 0)
+        {
+            m_pLCDI2C = new CI2CMaster(
+                CMachineInfo::Get()->GetDevice(DeviceI2CMaster), FALSE, 0);
+            if (m_pLCDI2C != 0 && m_pLCDI2C->Initialize())
+            {
+                // Circle's HD44780 driver does not report PCF8574 NACKs.
+                const uint8_t probe = 0x08;
+                if (m_pLCDI2C->Write(
+                        static_cast<u8>(m_Config.lcdI2cAddress),
+                        &probe, 1) == 1)
+                    m_pLCD = new CHD44780Device(
+                        m_pLCDI2C, static_cast<u8>(m_Config.lcdI2cAddress),
+                        columns, rows);
+            }
+        }
+        else
+        {
+            m_pLCD = new CHD44780Device(
+                columns, rows, m_Config.lcdPinData4,
+                m_Config.lcdPinData5, m_Config.lcdPinData6,
+                m_Config.lcdPinData7, m_Config.lcdPinEnable,
+                m_Config.lcdPinRegisterSelect,
+                m_Config.lcdPinReadWrite);
+        }
+    }
+    else if (m_Config.display == DisplayType::SSD1306)
     {
         m_pLCDI2C = new CI2CMaster(
             CMachineInfo::Get()->GetDevice(DeviceI2CMaster), FALSE, 0);
         if (m_pLCDI2C != 0 && m_pLCDI2C->Initialize())
-        {
-            if (m_Config.display == DisplayType::HD44780)
-            {
-                if (m_Config.lcdI2cAddress != 0)
-                {
-                    const uint8_t probe = 0x08;
-                    if (m_pLCDI2C->Write(
-                            static_cast<u8>(m_Config.lcdI2cAddress),
-                            &probe, 1) == 1)
-                        m_pLCD = new CHD44780Device(
-                            m_pLCDI2C, static_cast<u8>(m_Config.lcdI2cAddress),
-                            columns, rows);
-                }
-                else
-                {
-                    m_pLCD = new CHD44780Device(
-                        columns, rows, m_Config.lcdPinData4,
-                        m_Config.lcdPinData5, m_Config.lcdPinData6,
-                        m_Config.lcdPinData7, m_Config.lcdPinEnable,
-                        m_Config.lcdPinRegisterSelect,
-                        m_Config.lcdPinReadWrite);
-                }
-            }
-            else
-            {
-                m_pLCD = new CSSD1306Device(
-                    m_Config.ssd1306Width, m_Config.ssd1306Height,
-                    m_pLCDI2C, static_cast<u8>(m_Config.ssd1306Address),
-                    m_Config.ssd1306Rotate, m_Config.ssd1306Mirror);
-            }
-        }
+            m_pLCD = new CSSD1306Device(
+                m_Config.ssd1306Width, m_Config.ssd1306Height,
+                m_pLCDI2C, static_cast<u8>(m_Config.ssd1306Address),
+                m_Config.ssd1306Rotate, m_Config.ssd1306Mirror);
     }
     else if (m_Config.display == DisplayType::ST7789)
     {
