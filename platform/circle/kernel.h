@@ -1,6 +1,7 @@
 #ifndef MINIREFACEDX_CIRCLE_KERNEL_H
 #define MINIREFACEDX_CIRCLE_KERNEL_H
 
+#include <cstddef>
 #include <cstdint>
 
 #include <circle_stdlib_app.h>
