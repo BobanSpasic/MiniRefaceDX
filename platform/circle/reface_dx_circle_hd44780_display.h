@@ -29,7 +29,7 @@ public:
             // Circle's CCharDevice otherwise scrolls when the last cell of
             // the bottom row is written. Auto-page wraps the cursor without
             // scrolling, preserving all 16 visible characters.
-            static const char setup[] = "\\x1Bd+\\x1B[?25l";
+            static const char setup[] = "\033d+\033[?25l";
             (void) device_.Write(setup, sizeof(setup) - 1);
         }
     }
