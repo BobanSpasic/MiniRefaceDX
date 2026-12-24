@@ -54,10 +54,10 @@ a patch to CMiniDexed's original display/menu application.
    reply destination; USB virtual cables remain independently routed. DIN UART
    remains an additional independent transport. Physical multi-interface hot-plug
    testing is still required.
-3. Initialize the configured Circle display and map physical MiniDexed GPIO
-   buttons/encoder events to RefaceDxPanel. The portable controller and
-   character-device output adapter now exist and are host-tested; the physical
-   display/input drivers are not yet wired into the standalone app.
+3. Physical HD44780-over-I2C display support is now wired into the standalone
+   app using Circle's CHD44780Device and CI2CMaster. The console fallback is
+   retained. The GPIO buttons/encoder remain configurable and are polled in
+   the main loop; actual wiring and hardware verification are still required.
 4. Add graceful shutdown/recovery and richer storage diagnostics.
 5. Boot on Pi 4 and measure worst-case render time, queue depth and underruns
    with eight voices and both effects slots. The runtime now logs deadline and
@@ -92,12 +92,11 @@ Broadcom GPIO numbers. Configure only pins that are actually wired, and do
 not assign the same GPIO to multiple functions. All button inputs are
 active-low with internal pull-ups.
 
-The standalone app currently renders the two-line panel to its stdio console
-using ANSI cursor positioning. This makes the controller usable and
-diagnosable before a physical LCD is configured. The existing
-`RefaceDxCircleDisplayAdapter` can target a Circle character device, but
-board-specific HD44780/SSD1306/ST7789 initialization is still a separate
-hardware setup task; no physical LCD support is claimed yet.
+The standalone app now initializes the HD44780 I2C backpack at boot and
+renders the two-line panel through Circle's character-display driver. If I2C
+or LCD initialization fails, it falls back to stdio/serial output. The
+physical wiring, backpack address and actual panel dimensions must match the
+build settings. No physical hardware test has yet been recorded.
 
 
 ## Standalone panel navigation
