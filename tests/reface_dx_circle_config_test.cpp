@@ -94,7 +94,10 @@ int main()
         "SPIBus=99\n"
         "SPIClockKHz=0\n"
         "ST7789Select=3\n"
+        "ST7789Data=99\n"
         "LCDI2CAddress=256\n"
+        "LCDPinEnable=99\n"
+        "ButtonPinSelect=99\n"
         "MIDIBaudRate=1\n"
         "ST7789Width=999\n"
         "ST7789Height=1\n"
@@ -105,6 +108,8 @@ int main()
     assert(invalid.display == DisplayType::ST7789);
     assert(invalid.spiMode == 0 && invalid.spiBus == 0);
     assert(invalid.spiClockKHz == 15000 && invalid.st7789Select == 0);
+    assert(invalid.st7789Data == 22 && invalid.lcdPinEnable == 17);
+    assert(invalid.panelSelectPin == 0);
     assert(invalid.lcdI2cAddress == 0x27 && invalid.midiBaudRate == 31250);
     assert(invalid.st7789Width == 240 && invalid.st7789Height == 240);
     assert(invalid.st7789Rotation == 0);
