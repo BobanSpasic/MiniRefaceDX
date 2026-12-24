@@ -66,7 +66,7 @@ RefaceDxCircleConfig::RefaceDxCircleConfig()
   panelPrevPin(0), panelNextPin(0), panelBackPin(0),
   panelSelectPin(0), panelHomePin(0), panelProgramPrevPin(0),
   panelProgramNextPin(0), panelEncoderClockPin(0),
-  panelEncoderDataPin(0), panelEncoderSwitchPin(0), encoderEnabled(false)
+  panelEncoderDataPin(0), panelEncoderSwitchPin(0), longPressTimeoutMs(800), encoderEnabled(false)
 {
 }
 
@@ -155,6 +155,8 @@ bool RefaceDxCircleConfig::load(const char* path)
         assignNumber(key, value, "ButtonPinPgmDown", panelProgramNextPin);
         assignNumber(key, value, "EncoderPinClock", panelEncoderClockPin);
         assignNumber(key, value, "EncoderPinData", panelEncoderDataPin);
+        assignNumber(key, value, "EncoderPinSwitch", panelEncoderSwitchPin);
+        assignNumber(key, value, "LongPressTimeout", longPressTimeoutMs);
         assignBool(key, value, "EncoderEnabled", encoderEnabled);
     }
     const bool readOK = !std::ferror(file);
@@ -182,6 +184,7 @@ bool RefaceDxCircleConfig::load(const char* path)
     if (lcdRows < 1 || lcdRows > 4) lcdRows = 2;
     if (ssd1306Width != 128) ssd1306Width = 128;
     if (ssd1306Height != 32 && ssd1306Height != 64) ssd1306Height = 32;
+    if (longPressTimeoutMs < 100 || longPressTimeoutMs > 10000) longPressTimeoutMs = 800;
     if (spiMode > 3) spiMode = 0;
     if (spiClockKHz < 100 || spiClockKHz > 50000) spiClockKHz = 15000;
     if (st7789Width < 80 || st7789Width > 480) st7789Width = 240;
