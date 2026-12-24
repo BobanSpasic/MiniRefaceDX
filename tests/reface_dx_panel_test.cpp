@@ -94,6 +94,7 @@ int main() {
     assert(panel.handle(RefaceDxPanelEvent::Save));
     assert(!panel.dirty() && panel.lastOperationOk());
 
+    panel.editor().selectParameter(4);
     assert(panel.handle(RefaceDxPanelEvent::ProgramNext));
     assert(runtime.currentProgram() == 1);
     // Empty slots must be selectable and initialized with a default voice.
