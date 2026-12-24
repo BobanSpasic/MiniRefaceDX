@@ -72,6 +72,28 @@ int main() {
     assert(panel.handle(RefaceDxPanelEvent::Save));
     assert(!panel.dirty() && panel.lastOperationOk());
 
+    // The ten-character Reface DX voice name is editable one character at
+    // a time; Select advances the cursor and Back exits name editing.
+    panel.editor().selectParameter(17);
+    uint8_t oldName[16] = {};
+    assert(panel.editor().read(17, oldName, sizeof(oldName), length));
+    assert(length == 10);
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.editing());
+    assert(panel.handle(RefaceDxPanelEvent::Next));
+    uint8_t editedName[16] = {};
+    assert(panel.editor().read(17, editedName, sizeof(editedName), length));
+    assert(length == 10 && editedName[0] != oldName[0]);
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.handle(RefaceDxPanelEvent::Previous));
+    assert(panel.editor().read(17, editedName, sizeof(editedName), length));
+    assert(editedName[1] != oldName[1]);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(!panel.editing());
+    assert(panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::Save));
+    assert(!panel.dirty() && panel.lastOperationOk());
+
     assert(panel.handle(RefaceDxPanelEvent::ProgramNext));
     assert(runtime.currentProgram() == 1);
     // Empty slots must be selectable and initialized with a default voice.
