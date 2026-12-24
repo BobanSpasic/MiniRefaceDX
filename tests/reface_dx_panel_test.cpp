@@ -68,6 +68,17 @@ int main() {
     assert(panel.handle(RefaceDxPanelEvent::ProgramPrevious));
     assert(runtime.currentProgram() == 0);
 
+    // Switching programs auto-saves pending voice edits instead of losing them.
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.editing());
+    assert(panel.handle(RefaceDxPanelEvent::Previous));
+    assert(panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::ProgramNext));
+    assert(!panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::ProgramPrevious));
+    assert(panel.editor().read(4, value, sizeof(value), length));
+    assert(value[0] == 10);
+
     std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv");
     std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv.tmp");
     std::remove("/tmp/minirefacedx-panel-test/B0P1.rdxv");
