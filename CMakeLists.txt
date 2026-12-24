@@ -70,3 +70,6 @@ minirefacedx_test(reface_dx_sysex_tx_queue_test
     tests/reface_dx_sysex_tx_queue_test.cpp reface_dx_sysex_tx_queue)
 minirefacedx_test(reface_dx_syx_file_test
     tests/reface_dx_syx_file_test.cpp reface_dx_syx_file)
+
+minirefacedx_test(rdx_amp_modulation_clamp_test
+    tests/rdx_amp_modulation_clamp_test.cpp rdx_amp_modulation_clamp)
