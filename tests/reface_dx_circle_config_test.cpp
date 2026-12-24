@@ -115,6 +115,26 @@ int main()
     assert(invalid.st7789Rotation == 0);
     assert(invalid.lcdRows == 2);
 
+    // Legacy MiniDexed property sets select the same display without
+    // requiring the optional Display= selector.
+    writeConfig(
+        "LCDEnabled=0\n"
+        "SSD1306LCDI2CAddress=0x3D\n");
+    RefaceDxCircleConfig legacyOLED;
+    assert(legacyOLED.load("reface_dx_circle_test.ini"));
+    assert(legacyOLED.display == DisplayType::SSD1306);
+    assert(legacyOLED.ssd1306Address == 0x3D);
+
+    writeConfig("ST7789Enabled=1\n");
+    RefaceDxCircleConfig legacyTFT;
+    assert(legacyTFT.load("reface_dx_circle_test.ini"));
+    assert(legacyTFT.display == DisplayType::ST7789);
+
+    writeConfig("LCDEnabled=0\n");
+    RefaceDxCircleConfig disabled;
+    assert(disabled.load("reface_dx_circle_test.ini"));
+    assert(disabled.display == DisplayType::Console);
+
     std::remove("reface_dx_circle_test.ini");
     return 0;
 }
