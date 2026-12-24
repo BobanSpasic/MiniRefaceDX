@@ -58,6 +58,56 @@ public:
         return params_.enable ? sample : 0.0f;
     }
 
+    // Process a whole operator lane while retaining every sample-rate
+    // state transition (phase, feedback filter and envelope). Template
+    // selection hoists input routing and feedback rectification out of the
+    // inner sample loop without requiring C++17 if-constexpr.
+    template<bool HAS_INPUT, bool RECTIFY>
+    inline void blockKernel(float* out, const float* input,
+                            const float* ratio, const float* amp,
+                            uint32_t count) {
+        float phase = phase_;
+        float feedback = fbAcc_;
+        float filter = fbFilter_;
+        const float increment = phaseInc_;
+        const float gain = outGain_;
+        const float scale = fbScale_;
+        const float coefficient = fbLpCoef_;
+        const bool enabled = params_.enable != 0;
+
+        for (uint32_t i = 0; i < count; ++i) {
+            if (RECTIFY && feedback < 0.0f)
+                feedback = -feedback;
+            filter += coefficient * (feedback - filter);
+            const float offset = HAS_INPUT ? input[i] : 0.0f;
+            const float lookup = wrap01(phase + offset + filter * scale);
+            phase = wrap01(phase + increment * ratio[i]);
+            feedback = sin01(lookup);
+            const float sample = feedback * gain * env_.processAEG();
+            out[i] = amp[i] * (enabled ? sample : 0.0f);
+        }
+
+        phase_ = phase;
+        fbAcc_ = feedback;
+        fbFilter_ = filter;
+    }
+
+    inline void blockRun(float* out, const float* input,
+                         const float* ratio, const float* amp,
+                         uint32_t count) {
+        if (input) {
+            if (fbRectify_)
+                blockKernel<true, true>(out, input, ratio, amp, count);
+            else
+                blockKernel<true, false>(out, input, ratio, amp, count);
+        } else {
+            if (fbRectify_)
+                blockKernel<false, true>(out, 0, ratio, amp, count);
+            else
+                blockKernel<false, false>(out, 0, ratio, amp, count);
+        }
+    }
+
     inline void setFrequency(float baseHz) {
         // RdxEngine::derive() precomputes ratio/fixed-mode and detune factors
         // when a patch is applied or edited. Keep powf() out of note-on setup.
