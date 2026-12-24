@@ -23,7 +23,16 @@ public:
     explicit RefaceDxCircleHD44780Display(CHD44780Device& device)
         : device_(device), lcdReady_(false), consoleFallback_() {}
 
-    void setLCDReady(bool ready) { lcdReady_ = ready; }
+    void setLCDReady(bool ready) {
+        lcdReady_ = ready;
+        if (lcdReady_) {
+            // Circle's CCharDevice otherwise scrolls when the last cell of
+            // the bottom row is written. Auto-page wraps the cursor without
+            // scrolling, preserving all 16 visible characters.
+            static const char setup[] = "\\x1Bd+\\x1B[?25l";
+            (void) device_.Write(setup, sizeof(setup) - 1);
+        }
+    }
 
     void writeLine(unsigned row, const char* text) override {
         if (row > 1 || text == 0)
