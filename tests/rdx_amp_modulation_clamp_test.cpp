@@ -30,6 +30,31 @@ int main() {
     patch.ops[0].egLevel[2] = 127;
     patch.ops[0].egLevel[3] = 0;
 
+    patch.ops[0].freqCoarse = 2;
+    patch.ops[0].freqFine = 50;
+    patch.ops[0].freqDetune = 70;
+    synth.applyPatch(patch);
+    const RDX_Controls& controls = RDX_State::getState().controls;
+    assert(std::fabs(controls.freqCoef[0] - 2.5f) < 1.0e-6f);
+    assert(std::fabs(controls.detuneCoef[0] -
+                     powf(1.00033913f, 6.0f)) < 1.0e-6f);
+
+    // Fixed-frequency mode derives its logarithmic coarse/fine coefficient.
+    patch.ops[0].freqMode = RDX_FREQ_FIXED;
+    patch.ops[0].freqCoarse = 24;
+    patch.ops[0].freqFine = 50;
+    synth.currentPatch() = patch;
+    synth.derive();
+    const float fixedExpected = powf(10.0f, 3.0f) *
+                                powf(9.772f, 50.0f * 0.01010101f);
+    assert(std::fabs(controls.freqCoef[0] - fixedExpected) <
+           fixedExpected * 1.0e-6f);
+
+    // Restore a ratio-mode note for the amplitude-modulation clamp check.
+    patch.ops[0].freqMode = RDX_FREQ_RATIO;
+    patch.ops[0].freqCoarse = 1;
+    patch.ops[0].freqFine = 0;
+    patch.ops[0].freqDetune = 64;
     synth.applyPatch(patch);
     for (int i = 0; i < MAX_VOICES; ++i)
         synth.updateCache();
