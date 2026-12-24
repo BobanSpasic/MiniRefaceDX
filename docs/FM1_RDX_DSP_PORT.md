@@ -51,8 +51,6 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
 ## Already present before this branch
 
 - A dedicated DC-removal stage, post-effect level compensation and a
-  stereo-linked output limiter had already been integrated in MiniRefaceDX.
-- A dedicated DC-removal stage, post-effect level compensation and a
   stereo-linked output limiter were integrated before this branch.
 - The portable runtime's existing bounded audio callback and active-voice
   synchronization remain in place; the new 32-sample block renderer is inside
@@ -67,10 +65,10 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
    effect implementations and calibration. Verify wet/dry level, DC offset,
    clipping and tail behavior for every effect and combinations; do not blindly
    replace effects whose implementation or parameter semantics differ.
-3. Add a reproducible factory-preset audio render suite: deterministic patch,
-   note/event and effect inputs; dry and wet PCM/reference captures; RMS, peak,
-   DC and spectral/error metrics; documented tolerances. This is required before
-   sound-matching claims.
+3. Record a licensed/authorized factory-preset reference capture set and use
+   the WAV comparison utility for deterministic patch, note/event and effect
+   comparisons. Capture dry and wet PCM, add spectral/error metrics and
+   document tolerances; do not bundle proprietary preset banks or recordings.
 4. Audit and port the remaining envelope curves/stage timing, PEG, LFO sample
    and hold behavior, mono note priority and portamento transitions against
    FM1's regression cases and Yamaha behavior.
@@ -79,7 +77,7 @@ PicoFaceDX/RDX provenance and GPLv3 notices in this repository.
    slots, all algorithms and overlapping notes. The separate Circle platform
    branch now logs per-block render deadlines and queue low-water marks; actual
    hardware measurements are still required. Host timings are not a substitute.
-7. Only after those measurements, decide whether to introduce adaptive
+6. Only after those measurements, decide whether to introduce adaptive
    polyphony. Keep a conservative fixed limit until the Pi 4 budget model has
    repeatable worst-case evidence; never copy FM1's ESP-specific limits or
    timing thresholds.
