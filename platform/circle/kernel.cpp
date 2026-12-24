@@ -217,6 +217,8 @@ bool CKernel::initializePanelDisplay()
                 m_Config.lcdPinRegisterSelect,
                 m_Config.lcdPinReadWrite);
         }
+        if (m_pLCD != 0)
+            initialized = static_cast<CHD44780Device*>(m_pLCD)->Initialize() != FALSE;
     }
     else if (m_Config.display == DisplayType::SSD1306)
     {
@@ -227,6 +229,8 @@ bool CKernel::initializePanelDisplay()
                 m_Config.ssd1306Width, m_Config.ssd1306Height,
                 m_pLCDI2C, static_cast<u8>(m_Config.ssd1306Address),
                 m_Config.ssd1306Rotate, m_Config.ssd1306Mirror);
+        if (m_pLCD != 0)
+            initialized = static_cast<CSSD1306Device*>(m_pLCD)->Initialize() != FALSE;
     }
     else if (m_Config.display == DisplayType::ST7789)
     {
@@ -254,13 +258,12 @@ bool CKernel::initializePanelDisplay()
                         m_pLCDSPI, m_pST7789Display, columns, rows,
                         Font8x16, !m_Config.st7789SmallFont,
                         !m_Config.st7789SmallFont);
+                    if (m_pLCD != 0)
+                        initialized = static_cast<CST7789Device*>(m_pLCD)->Initialize() != FALSE;
                 }
             }
         }
     }
-
-    if (m_pLCD != 0)
-        initialized = m_pLCD->Initialize() != FALSE;
 
     m_PanelDisplay.setDevice(m_pLCD);
     m_PanelDisplay.setReady(initialized);
