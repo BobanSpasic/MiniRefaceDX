@@ -67,3 +67,5 @@ minirefacedx_test(reface_dx_syx_file_test
 
 minirefacedx_test(reface_dx_din_midi_input_test
     tests/reface_dx_din_midi_input_test.cpp reface_dx_din_midi_input)
+minirefacedx_test(reface_dx_circle_input_test
+    tests/reface_dx_circle_input_test.cpp reface_dx_circle_input)
