@@ -19,8 +19,11 @@ CKernel::CKernel()
   m_Bridge(minirefacedx::platform::minidexed::enqueueRefaceDxSysEx,
            "/reface/voice"),
   m_Sound(&mInterrupt, SAMPLE_RATE, kCircleSoundChunkWords),
+  m_DINSerial(0, FALSE, MINIREFACEDX_DIN_UART_DEVICE),
+  m_DINMidiInput(m_Bridge, &m_DINSerial),
   m_pMIDIDevice(0),
   m_bSysExActive(false),
+  m_bDINReady(false),
   m_LastInputDrops(0),
   m_LastOutputDrops(0)
 {
@@ -40,6 +43,15 @@ CStdlibApp::TShutdownMode CKernel::Run()
                       "Cannot initialize Reface DX runtime");
         return ShutdownHalt;
     }
+
+    m_bDINReady = m_DINSerial.Initialize(
+        31250, 8, 1, CSerialDevice::ParityNone);
+    if (m_bDINReady)
+        mLogger.Write(GetKernelName(), LogNotice,
+                      "DIN MIDI UART active at 31250 baud");
+    else
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "DIN MIDI UART unavailable; USB MIDI remains active");
 
     if (!m_Sound.AllocateQueueFrames(kSoundQueueFrames))
     {
@@ -68,6 +80,7 @@ CStdlibApp::TShutdownMode CKernel::Run()
             connectMIDIDevice();
 
         const uint32_t nowMs = CTimer::GetClockTicks() / 1000u;
+        pollDINMidiInput(nowMs);
         m_Bridge.processPendingMidi(nowMs);
         drainSysExOutput();
         fillAudioQueue();
@@ -177,12 +190,22 @@ void CKernel::drainSysExOutput()
         if (device == 0 || device != m_pMIDIDevice || length == 0)
             continue;
 
-        CUSBMIDIDevice* midiDevice = static_cast<CUSBMIDIDevice*>(device);
-        if (!midiDevice->SendPlainMIDI(cable, bytes,
-                                      static_cast<unsigned>(length)))
+        if (device == &m_DINSerial)
         {
-            mLogger.Write(GetKernelName(), LogWarning,
-                          "USB MIDI SysEx transmit failed");
+            const int written = m_DINSerial.Write(bytes, length);
+            if (written != static_cast<int>(length))
+                mLogger.Write(GetKernelName(), LogWarning,
+                              "DIN MIDI SysEx transmit failed");
+        }
+        else
+        {
+            CUSBMIDIDevice* midiDevice = static_cast<CUSBMIDIDevice*>(device);
+            if (!midiDevice->SendPlainMIDI(cable, bytes,
+                                          static_cast<unsigned>(length)))
+            {
+                mLogger.Write(GetKernelName(), LogWarning,
+                              "USB MIDI SysEx transmit failed");
+            }
         }
     }
 }
@@ -212,6 +235,31 @@ void CKernel::fillAudioQueue()
         const int written = m_Sound.Write(
             m_AudioPCM, sizeof(m_AudioPCM));
         if (written != static_cast<int>(sizeof(m_AudioPCM)))
+            return;
+    }
+}
+
+void CKernel::pollDINMidiInput(uint32_t nowMs)
+{
+    if (!m_bDINReady)
+        return;
+
+    u8 bytes[64];
+    for (;;)
+    {
+        const int count = m_DINSerial.Read(bytes, sizeof(bytes));
+        if (count <= 0)
+        {
+            if (count < 0)
+                mLogger.Write(GetKernelName(), LogWarning,
+                              "DIN MIDI UART receive error: %d", count);
+            return;
+        }
+
+        for (int i = 0; i < count; ++i)
+            (void) m_DINMidiInput.feedByte(bytes[i], nowMs);
+
+        if (count < static_cast<int>(sizeof(bytes)))
             return;
     }
 }
