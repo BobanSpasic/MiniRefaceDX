@@ -59,10 +59,10 @@ public:
         if (encoderClock_ && encoderData_)
             encoderState_ = static_cast<unsigned char>(
                 (encoderClock_->Read() << 1) | encoderData_->Read());
-        if (encoderSwitch_) {
-            switchPressed_ = encoderSwitch_->Read() == 0;
-            switchLongSent_ = false;
-        }
+        // Treat a switch held during boot as a fresh press on the first
+        // poll, so its long-press timer starts from a real timestamp.
+        switchPressed_ = false;
+        switchLongSent_ = false;
         return true;
     }
 
