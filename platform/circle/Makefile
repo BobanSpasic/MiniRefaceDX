@@ -14,6 +14,8 @@ STANDARD = -std=c++17 -Wno-aligned-new
 
 include $(CIRCLEHOME)/Rules.mk
 
+DIN_UART_DEVICE ?= 0
+CFLAGS += -DMINIREFACEDX_DIN_UART_DEVICE=$(DIN_UART_DEVICE)
 CFLAGS += -I "$(NEWLIBDIR)/include" -I $(STDDEF_INCPATH) -I ../../circle-stdlib/include -I ../../src
 
 LIBS := "$(NEWLIBDIR)/lib/libm.a" "$(NEWLIBDIR)/lib/libc.a" "$(NEWLIBDIR)/lib/libcirclenewlib.a" \
