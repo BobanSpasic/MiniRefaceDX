@@ -15,9 +15,9 @@ This procedure is the final release gate after the Circle application hooks have
 Verify both transport paths separately:
 
 - DIN: Reface DX MIDI OUT → Raspberry Pi DIN MIDI IN; Raspberry Pi DIN MIDI OUT → Reface DX MIDI IN. The default Circle UART device is 0 (GPIO14 RX / GPIO15 TX); confirm the configured UART and electrical MIDI interface before connecting.
-- USB: connect a class-compliant USB MIDI interface or USB MIDI device and verify the USB host path.
+- USB: connect one class-compliant USB MIDI interface or device and verify the USB host path. Then connect at least two interfaces simultaneously (the firmware supports up to eight) and verify notes and SysEx on each. Send overlapping fragmented voice dumps from different interfaces; confirm each dump is assembled independently and every reply returns to the originating interface and virtual cable. Unplug one interface during/after a dump and confirm no queued reply is sent to a different device.
 
-DIN MIDI uses 31.25 kbit/s, 8-N-1. Avoid a MIDI-thru loop while testing. Select a known channel on both devices, then repeat the tests with MiniRefaceDX omni receive enabled. Verify channel running status, one-data-byte Program Change/Channel Pressure messages, real-time clock/active sensing between data bytes, and a complete fragmented voice SysEx transfer over each transport. Confirm replies return through the same transport that received the request.
+DIN MIDI uses 31.25 kbit/s, 8-N-1. Avoid a MIDI-thru loop while testing. Select a known channel on both devices, then repeat the tests with MiniRefaceDX omni receive enabled. Verify channel running status, one-data-byte Program Change/Channel Pressure messages, real-time clock/active sensing between data bytes, and a complete fragmented voice SysEx transfer over each transport. Confirm replies return through the same transport that received the request. Repeat with DIN and USB traffic active simultaneously, including real-time clock bytes inside SysEx.
 
 ## 3. Verify identity and system SysEx
 
