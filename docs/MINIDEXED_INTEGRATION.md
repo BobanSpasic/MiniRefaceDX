@@ -146,7 +146,7 @@ fit the configured pixel dimensions.
 The same INI file configures `ButtonPinPrev`, `ButtonPinNext`,
 `ButtonPinBack`, `ButtonPinSelect`, `ButtonPinHome`,
 `ButtonPinPgmUp`, `ButtonPinPgmDown`, `EncoderEnabled`,
-`EncoderPinClock`, `EncoderPinData` and `MIDIBaudRate`.
+`EncoderPinClock`, `EncoderPinData`, `EncoderPinSwitch`, `LongPressTimeout` and `MIDIBaudRate`.
 GPIO values are Broadcom pin numbers. Zero disables an input. The default
 button/encoder pins are disabled; enable only the controls physically wired.
 
