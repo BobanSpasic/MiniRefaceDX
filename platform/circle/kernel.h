@@ -61,15 +61,24 @@ private:
                                   unsigned device, void* context);
     static void USBDeviceRemovedHandler(CDevice* device, void* context);
 
-    void handleMIDIPacket(unsigned cable, const u8* packet, unsigned length);
-    void connectMIDIDevice();
+    static const unsigned kUSBMidiPortCount = 8;
+    struct USBMidiPort
+    {
+        CKernel* owner;
+        CUSBMIDIDevice* device;
+        minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination destination;
+        bool sysexActive;
+    };
+
+    void handleMIDIPacket(USBMidiPort& port, unsigned cable,
+                          const u8* packet, unsigned length);
+    void connectMIDIDevices();
     void drainSysExOutput();
     void fillAudioQueue();
     void reportAudioTiming();
     void pollDINMidiInput(uint32_t nowMs);
 
     minirefacedx::platform::minidexed::RefaceDxSysExTxQueue m_TxQueue;
-    minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination m_MIDIDestination;
     minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination m_DINDestination;
     minirefacedx::platform::minidexed::RefaceDxCircleBridge m_Bridge;
     minirefacedx::platform::circle::RefaceDxCircleConsoleDisplay m_PanelDisplay;
@@ -78,8 +87,7 @@ private:
     CPWMSoundBaseDevice m_Sound;
     CSerialDevice m_DINSerial;
     minirefacedx::platform::minidexed::RefaceDxDinMidiInput<minirefacedx::platform::minidexed::RefaceDxCircleBridge> m_DINMidiInput;
-    CUSBMIDIDevice* m_pMIDIDevice;
-    bool m_bSysExActive;
+    USBMidiPort m_USBPorts[kUSBMidiPortCount];
     bool m_bDINReady;
     uint32_t m_LastInputDrops;
     uint32_t m_LastOutputDrops;
