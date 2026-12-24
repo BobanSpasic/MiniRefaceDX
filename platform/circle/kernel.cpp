@@ -52,6 +52,14 @@ CStdlibApp::TShutdownMode CKernel::Run()
 
     (void) mkdir("/reface", 0777);
     (void) mkdir("/reface/voice", 0777);
+    struct stat voiceDirectoryInfo;
+    if (stat("/reface/voice", &voiceDirectoryInfo) != 0 ||
+        !S_ISDIR(voiceDirectoryInfo.st_mode))
+    {
+        mLogger.Write(GetKernelName(), LogPanic,
+                      "SD storage unavailable: /reface/voice is not a directory");
+        return ShutdownHalt;
+    }
 
     if (!m_Bridge.initialize())
     {
@@ -59,6 +67,10 @@ CStdlibApp::TShutdownMode CKernel::Run()
                       "Cannot initialize Reface DX runtime");
         return ShutdownHalt;
     }
+
+    if (!m_Bridge.runtime().storageReady())
+        mLogger.Write(GetKernelName(), LogWarning,
+                      "Voice/system storage not writable; edits may not survive reboot");
 
     m_Panel.draw();
     m_pPanelInput = new minirefacedx::platform::circle::RefaceDxCircleGPIOInput(
