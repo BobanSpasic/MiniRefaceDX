@@ -8,14 +8,33 @@
 #include <circle/sound/pwmsoundbasedevice.h>
 #include <circle/usb/usbmidi.h>
 #include <circle/serial.h>
+#include <circle/i2cmaster.h>
+#include <display/hd44780device.h>
 
-#include "reface_dx_circle_console_display.h"
+#include "reface_dx_circle_hd44780_display.h"
 #include "reface_dx_circle_gpio_input.h"
 #include "../../src/ui/reface_dx_panel.h"
 
 #include "../../src/platform/minidexed/reface_dx_circle_bridge.h"
 #include "../../src/platform/minidexed/reface_dx_din_midi_input.h"
 #include "../../src/platform/minidexed/reface_dx_sysex_tx_queue.h"
+
+
+#ifndef MINIREFACEDX_LCD_I2C_ADDRESS
+#define MINIREFACEDX_LCD_I2C_ADDRESS 0x27
+#endif
+#ifndef MINIREFACEDX_LCD_COLUMNS
+#define MINIREFACEDX_LCD_COLUMNS 16
+#endif
+#ifndef MINIREFACEDX_LCD_ROWS
+#define MINIREFACEDX_LCD_ROWS 2
+#endif
+#ifndef MINIREFACEDX_LCD_I2C_CONFIG
+#define MINIREFACEDX_LCD_I2C_CONFIG 0
+#endif
+#ifndef MINIREFACEDX_LCD_I2C_FAST_MODE
+#define MINIREFACEDX_LCD_I2C_FAST_MODE FALSE
+#endif
 
 #ifndef MINIREFACEDX_DIN_UART_DEVICE
 #define MINIREFACEDX_DIN_UART_DEVICE 0
@@ -86,7 +105,9 @@ private:
     minirefacedx::platform::minidexed::RefaceDxSysExTxQueue m_TxQueue;
     minirefacedx::platform::minidexed::RefaceDxQueuedSysExDestination m_DINDestination;
     minirefacedx::platform::minidexed::RefaceDxCircleBridge m_Bridge;
-    minirefacedx::platform::circle::RefaceDxCircleConsoleDisplay m_PanelDisplay;
+    CI2CMaster m_LCDI2C;
+    CHD44780Device m_LCD;
+    minirefacedx::platform::circle::RefaceDxCircleHD44780Display m_PanelDisplay;
     minirefacedx::ui::RefaceDxPanel m_Panel;
     minirefacedx::platform::circle::RefaceDxCircleGPIOInput* m_pPanelInput;
     CPWMSoundBaseDevice m_Sound;
