@@ -1,0 +1,109 @@
+#include "../src/ui/reface_dx_panel.h"
+#include "../platform/circle/reface_dx_circle_display.h"
+
+#include <cassert>
+#include <cstring>
+#include <string>
+#include <cstdio>
+#include <sys/stat.h>
+#include <unistd.h>
+
+using namespace minirefacedx;
+using namespace minirefacedx::ui;
+
+class PanelTestOutput : public reface_dx::SysExOutput {
+public:
+    bool writeSysEx(const uint8_t*, size_t) { return true; }
+};
+
+class FakeCharDevice {
+public:
+    int Write(const void* data, size_t length) {
+        output.append(static_cast<const char*>(data), length);
+        return static_cast<int>(length);
+    }
+    std::string output;
+};
+
+class PanelTestDisplay : public RefaceDxPanelDisplay {
+public:
+    PanelTestDisplay() { lines[0][0] = lines[1][0] = 0; }
+    void writeLine(unsigned row, const char* text) {
+        if (row < 2) {
+            std::snprintf(lines[row], sizeof(lines[row]), "%s", text);
+        }
+    }
+    char lines[2][32];
+};
+
+int main() {
+    const char* root = "/tmp/minirefacedx-panel-test";
+    mkdir(root, 0777);
+    PanelTestOutput output;
+    platform::minidexed::RefaceDxRuntime runtime(output, root);
+    assert(runtime.initialize());
+    PanelTestDisplay display;
+    RefaceDxPanel panel(runtime, display);
+
+    assert(std::strcmp(display.lines[0], "VOICE COMMON P00") == 0);
+    assert(panel.editor().selectedIndex() == 0);
+
+    assert(panel.handle(RefaceDxPanelEvent::Next));
+    assert(panel.editor().selectedIndex() == 1);
+    assert(panel.handle(RefaceDxPanelEvent::Back));
+    assert(panel.editor().page() == RefaceDxMenuPage::System);
+    assert(panel.handle(RefaceDxPanelEvent::Home));
+    assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
+
+    // Algorithm parameter is item 4 and has the legal range 0..11.
+    for (unsigned i = 0; i < 4; ++i)
+        assert(panel.handle(RefaceDxPanelEvent::Next));
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.editing());
+    for (unsigned i = 0; i < 20; ++i)
+        assert(panel.handle(RefaceDxPanelEvent::Next));
+    uint8_t value[4] = {};
+    size_t length = 0;
+    assert(panel.editor().read(4, value, sizeof(value), length));
+    assert(length == 1 && value[0] == 11);
+    assert(panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(!panel.editing());
+    assert(panel.handle(RefaceDxPanelEvent::Save));
+    assert(!panel.dirty() && panel.lastOperationOk());
+
+    assert(panel.handle(RefaceDxPanelEvent::ProgramNext));
+    assert(runtime.currentProgram() == 1);
+    // Empty slots must be selectable and initialized with a default voice.
+    assert(panel.editor().page() == RefaceDxMenuPage::VoiceCommon);
+    assert(panel.handle(RefaceDxPanelEvent::ProgramPrevious));
+    assert(runtime.currentProgram() == 0);
+
+    // Switching programs auto-saves pending voice edits instead of losing them.
+    assert(panel.handle(RefaceDxPanelEvent::Select));
+    assert(panel.editing());
+    assert(panel.handle(RefaceDxPanelEvent::Previous));
+    assert(panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::ProgramNext));
+    assert(!panel.dirty());
+    assert(panel.handle(RefaceDxPanelEvent::ProgramPrevious));
+    assert(panel.editor().read(4, value, sizeof(value), length));
+    assert(value[0] == 10);
+
+    // Circle display adapter emits MiniDexed-compatible ANSI row positioning.
+    FakeCharDevice characterDevice;
+    platform::circle::RefaceDxCircleDisplayAdapter<FakeCharDevice> lcd(characterDevice, 16);
+    lcd.writeLine(0, "VOICE COMMON P00");
+    lcd.writeLine(1, "Algorithm  11");
+    assert(characterDevice.output.find("\x1B[1;1HVOICE COMMON P00") == 0);
+    assert(characterDevice.output.find("\x1B[2;1HAlgorithm  11   ") != std::string::npos);
+
+    std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv");
+    std::remove("/tmp/minirefacedx-panel-test/B0P0.rdxv.tmp");
+    std::remove("/tmp/minirefacedx-panel-test/B0P1.rdxv");
+    std::remove("/tmp/minirefacedx-panel-test/B0P1.rdxv.tmp");
+    std::remove("/tmp/minirefacedx-panel-test/system.rdxs");
+    std::remove("/tmp/minirefacedx-panel-test/system.rdxs.tmp");
+    rmdir(root);
+    return 0;
+}

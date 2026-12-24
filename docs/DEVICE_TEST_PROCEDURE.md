@@ -12,12 +12,12 @@ This procedure is the final release gate after the Circle application hooks have
 
 ## 2. Connect MIDI
 
-Use a bidirectional MIDI connection:
+Verify both transport paths separately:
 
-- Reface DX MIDI OUT → Raspberry Pi MIDI IN.
-- Raspberry Pi MIDI OUT → Reface DX MIDI IN.
+- DIN: Reface DX MIDI OUT → Raspberry Pi DIN MIDI IN; Raspberry Pi DIN MIDI OUT → Reface DX MIDI IN. The default Circle UART device is 0 (GPIO14 RX / GPIO15 TX); confirm the configured UART and electrical MIDI interface before connecting.
+- USB: connect a class-compliant USB MIDI interface or USB MIDI device and verify the USB host path.
 
-Avoid a MIDI-thru loop while testing. Select a known channel on both devices, then repeat the tests with MiniRefaceDX omni receive enabled.
+DIN MIDI uses 31.25 kbit/s, 8-N-1. Avoid a MIDI-thru loop while testing. Select a known channel on both devices, then repeat the tests with MiniRefaceDX omni receive enabled. Verify channel running status, one-data-byte Program Change/Channel Pressure messages, real-time clock/active sensing between data bytes, and a complete fragmented voice SysEx transfer over each transport. Confirm replies return through the same transport that received the request.
 
 ## 3. Verify identity and system SysEx
 

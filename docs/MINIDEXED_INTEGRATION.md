@@ -18,17 +18,80 @@ The existing MiniDexed SD-card loader uses standard C file operations (opendir, 
 - RefaceDxSysExHandler: Yamaha identity, system-common and voice-dump commands.
 - RefaceDxFileProgramStore and RefaceDxSystemFileStore: SD/newlib-compatible persistence.
 - RefaceDxEditor: display-independent menu/parameter model.
+- RefaceDxPanel: portable front-panel controller with page navigation, bounded parameter editing, program selection (including empty slots), automatic preservation of unsaved voice edits when changing programs and explicit voice/system save operations. It accepts a tiny two-line display interface and normalized button/encoder events; it does not depend on MiniDexed's DX7 CUIMenu.
+- RefaceDxCircleDisplayAdapter: wraps a Circle-compatible character device and writes the two panel rows using MiniDexed's ANSI cursor-positioning convention. Board-specific LCD initialization and GPIO/encoder event wiring remain platform responsibilities.
+- RefaceDxCirclePanelInput: maps the original MiniDexed button actions (previous/next/back/select/home/program up/down) and rotary-encoder turn/press/long-press gestures onto RefaceDxPanel events. It is deliberately a callback bridge, not a GPIO driver; the standalone app still needs its configured physical pin/display setup before these callbacks are registered.
 
 See [the Circle hook guide](MINIDEXED_CIRCLE_HOOKS.md) for the concrete CMiniDexed, CMIDIDevice and ProcessSound integration points.
 
+## Circle bootstrap now present
+
+The repository now tracks the upstream-compatible `circle-stdlib` dependency
+as a pinned submodule. Its nested Circle and Circle-Newlib gitlinks are
+initialized by `scripts/init-circle-submodules.sh`; optional mbedTLS is not
+needed for the initial firmware.
+
+A standalone `platform/circle` application and Pi 4 build script are present.
+It mounts the SD card through `CStdlibAppStdio`, initializes the portable
+runtime, renders audio in the main application loop into Circle's PWM sound
+queue, receives class-compliant USB MIDI packets and DIN UART MIDI at 31.25
+kbit/s, and drains queued Yamaha SysEx replies through the transport that
+originated the request. It deliberately keeps synthesis out of the DMA
+interrupt. Runtime diagnostics report render deadline and queue low-water
+statistics every five seconds. This is a separate Circle application, not yet
+a patch to CMiniDexed's original display/menu application.
+
 ## Circle work still outstanding
 
-1. Add RefaceDxRuntime to CMiniDexed lifetime, with static/member storage.
-2. In ProcessSound, replace the Dexed tone-generator/reverb signal path with adapter output, then retain MiniDexed's PCM conversion and sound-device write. Verify the configured sample rate and DMA_BUFFER_LEN.
-3. Route MIDI note, CC, pitch bend, program change and SysEx events from the existing CMIDIDevice callback into RefaceDxRuntime.
-4. Queue SysEx responses for the MIDI transmit task; do not perform USB/DIN writes in audio context.
-5. Create the voice/system directory on the SD card and connect the file store.
-6. Bind RefaceDxEditor pages to the original display, buttons and encoder.
-7. Build and boot on Pi 4; measure worst-case render time with eight voices and both effects slots.
+1. Decide whether to keep the standalone Circle bootstrap or move the runtime
+   into the original CMiniDexed lifecycle. The original MiniDexed
+   `CUserInterface` hardware/display and `CUIButtons`/encoder drivers are
+   reusable, but its `CUIMenu` is coupled to `CMiniDexed` and Dexed-specific
+   parameter APIs. Reuse the display/input layer and bind it to
+   `RefaceDxEditor`; do not reuse the DX7 menu model.
+2. Support multiple USB MIDI devices and cables; the current app supports one
+   USB MIDI device plus DIN UART.
+3. Initialize the configured Circle display and map physical MiniDexed GPIO
+   buttons/encoder events to RefaceDxPanel. The portable controller and
+   character-device output adapter now exist and are host-tested; the physical
+   display/input drivers are not yet wired into the standalone app.
+4. Add graceful shutdown/recovery and richer storage diagnostics.
+5. Boot on Pi 4 and measure worst-case render time, queue depth and underruns
+   with eight voices and both effects slots. The runtime now logs deadline and
+   low-queue diagnostics, but no hardware measurements exist yet.
+6. Verify physical Reface DX SysEx and audio interoperability, then compare
+   hardware/reference WAV captures with `tools/compare_audio.py`.
 
-The repository currently has a host build only. It does not yet contain the Circle application, the actual Circle callback glue or a firmware target.
+The Pi 4 Circle cross-build now succeeds and uploads the ELF/kernel-image
+artifact. No Pi 4 hardware boot, timing measurement or physical Reface DX
+interoperability test has yet been recorded.
+
+
+### Standalone Circle panel wiring
+
+The Circle kernel now owns a `RefaceDxPanel` backed by the runtime and polls
+`RefaceDxCircleGPIOInput` from the main application loop. The GPIO scanner
+uses active-low pull-up inputs, 20 ms button debounce, quadrature encoder
+decoding, a short encoder press for Select, and an 800 ms hold for Save. It
+does not run panel/editor work in an interrupt handler.
+
+The default pin assignments are all disabled (GPIO 0 is reserved as the
+"not configured" sentinel). Set the following Make variables when building
+`platform/circle` for a wired panel:
+
+- `PANEL_PREV_PIN`, `PANEL_NEXT_PIN`, `PANEL_BACK_PIN`, `PANEL_SELECT_PIN`,
+  `PANEL_HOME_PIN`
+- `PANEL_PROGRAM_PREV_PIN`, `PANEL_PROGRAM_NEXT_PIN`
+- `PANEL_ENCODER_CLK_PIN`, `PANEL_ENCODER_DT_PIN`, `PANEL_ENCODER_SW_PIN`
+
+For example, pass `PANEL_PREV_PIN=...` etc. to `make`; pin numbers are
+Broadcom GPIO numbers. Configure only pins that are actually wired, and do
+not assign the same GPIO to multiple functions. All button inputs are
+active-low with internal pull-ups.
+
+The standalone app currently renders the two-line panel to its stdio console
+using ANSI cursor positioning. This makes the controller usable and
+diagnosable before a physical LCD is configured. The existing
+`RefaceDxCircleDisplayAdapter` can target a Circle character device, but
+board-specific HD44780/SSD1306/ST7789 initialization is still a separate
+hardware setup task; no physical LCD support is claimed yet.

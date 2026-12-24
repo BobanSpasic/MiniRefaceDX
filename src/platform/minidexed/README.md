@@ -15,7 +15,16 @@ The platform boundary is designed to keep Circle classes out of the portable eng
 
 Voice files are named B0P0.rdxv through B3P7.rdxv. System settings are stored in system.rdxs. Both stores use versioned CRC-protected formats and require the root directory to exist on the mounted SD card.
 
-## Still required in the Circle application
+## Standalone Circle application now present
+
+`platform/circle` uses these adapters in a separate Circle/Newlib application:
+PWM audio is fed through Circle's signed-16 stereo sound queue, USB MIDI
+callbacks enqueue channel and fragmented SysEx packets, the main loop processes
+the bridge and drains Yamaha SysEx replies through the originating USB MIDI
+device, and the runtime uses the SD/Newlib file stores. The engine is rendered
+in the main loop, not from the DMA interrupt.
+
+## Still required in the original MiniDexed application
 
 - Add RefaceDxCircleBridge to CMiniDexed application lifetime (static/member storage, not a small interrupt stack).
 - Process the MIDI input queue from the main Process loop; drain the SysEx transmit queue from the MIDI transmit task.
@@ -23,6 +32,6 @@ Voice files are named B0P0.rdxv through B3P7.rdxv. System settings are stored in
 - Confirm MiniDexed queue chunk size, DMA_BUFFER_LEN and compile-time sample rate.
 - Create the voice/system directory on the SD card and configure the store path.
 - Bind RefaceDxEditor pages to the original display, buttons and encoder; implement actual navigation and save confirmation.
-- Add a Circle firmware target, build and boot on Pi 4, then measure worst-case render time with eight voices and both effects slots.
+- Cross-build and boot the standalone Circle target on Pi 4, then measure worst-case render time with eight voices and both effects slots.
 
-No Circle source has been copied into this repository, and no Pi 4 firmware build is claimed yet.
+Circle is included through the pinned `circle-stdlib` submodule; no successful Pi 4 cross-build or hardware boot is claimed yet.

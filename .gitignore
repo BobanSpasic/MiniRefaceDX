@@ -1,0 +1,14 @@
+# Host build
+/build/
+
+# Circle bare-metal build products
+/circle-stdlib/Config.mk
+/circle-stdlib/build/
+/circle-stdlib/install/
+/platform/circle/*.o
+/platform/circle/*.d
+/platform/circle/*.elf
+/platform/circle/*.img
+/platform/circle/*.map
+/platform/circle/*.lst
+/platform/circle/*.sym

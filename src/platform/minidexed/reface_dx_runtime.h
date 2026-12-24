@@ -149,8 +149,10 @@ public:
     bool selectProgram(uint8_t program) {
         if (!initialized_ || program > 31) return false;
         reface_dx::VoiceData voice;
+        // An empty slot is still a selectable program. Start it with the
+        // factory-neutral default voice so the user can edit and save it.
         if (!store_.loadProgram(program / 8, program % 8, voice))
-            return false;
+            makeDefaultVoice(voice);
         if (engine_.loadVoice(voice) != rdx::EngineStatus::Ok)
             return false;
         currentProgram_ = program;
